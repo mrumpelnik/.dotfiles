@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+component_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+DOTFILES_ROOT="$(cd -- "${component_root}/.." && pwd)"
+# shellcheck source=../scripts/common.sh
+source "${DOTFILES_ROOT}/scripts/common.sh"
+
+nvim_plugin_root="${XDG_DATA_HOME:-${DOTFILES_HOME}/.local/share}/nvim/lazy"
+clean_requested=false
+
+usage() {
+  cat <<'EOF'
+Usage: update.sh [--clean]
+
+Update Neovim plugins.
+
+By default, dirty Git checkouts are preserved and skipped. With --clean,
+managed plugin checkouts are cleaned or reinstalled before they are updated.
+EOF
+}
+
+if (( $# > 1 )); then
+  usage >&2
+  exit 2
+fi
+
+case "${1:-}" in
+  '') ;;
+  --clean) clean_requested=true ;;
+  --help|-h)
+    usage
+    exit 0
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac
+
+clean_neovim_plugins() {
+  local plugin_path
+  local plugin_name
+  local plugin_paths=()
+
+  if [[ ! -d "${nvim_plugin_root}" ]]; then
+    return
+  fi
+
+  shopt -s nullglob
+  plugin_paths=("${nvim_plugin_root}"/*)
+  shopt -u nullglob
+
+  for plugin_path in "${plugin_paths[@]}"; do
+    if ! git -C "${plugin_path}" rev-parse --git-dir >/dev/null 2>&1; then
+      continue
+    fi
+
+    plugin_name="${plugin_path##*/}"
+    printf 'Removing Neovim plugin checkout: %s\n' "${plugin_name}"
+    rm -rf -- "${plugin_path}"
+  done
+}
+
+ignore_generated_neovim_files() {
+  local plugin_path
+  local git_dir
+  local exclude_file
+  local plugin_paths=()
+
+  if [[ ! -d "${nvim_plugin_root}" ]]; then
+    return
+  fi
+
+  shopt -s nullglob
+  plugin_paths=("${nvim_plugin_root}"/*)
+  shopt -u nullglob
+
+  for plugin_path in "${plugin_paths[@]}"; do
+    if [[ ! -f "${plugin_path}/doc/tags" ]]; then
+      continue
+    fi
+
+    if ! git -C "${plugin_path}" rev-parse --git-dir >/dev/null 2>&1; then
+      continue
+    fi
+
+    if git -C "${plugin_path}" ls-files --error-unmatch -- 'doc/tags' >/dev/null 2>&1; then
+      continue
+    fi
+
+    # helptags generates this file inside plugin checkouts.
+    git_dir="$(git -C "${plugin_path}" rev-parse --git-dir)"
+    if [[ "${git_dir}" == /* ]]; then
+      exclude_file="${git_dir}/info/exclude"
+    else
+      exclude_file="${plugin_path}/${git_dir}/info/exclude"
+    fi
+
+    if ! grep -Fxq 'doc/tags' "${exclude_file}" 2>/dev/null; then
+      printf '%s\n' 'doc/tags' >> "${exclude_file}"
+    fi
+  done
+}
+
+if ! command -v nvim >/dev/null 2>&1; then
+  printf '%s\n' 'Skipping Neovim plugins: nvim is not installed' >&2
+  exit 0
+fi
+
+if [[ "${clean_requested}" == true ]]; then
+  clean_neovim_plugins
+  printf '%s\n' 'Installing and updating Neovim plugins...'
+  nvim --headless '+Lazy! sync' '+qa'
+else
+  printf '%s\n' 'Updating Neovim plugins...'
+  nvim --headless '+Lazy! update' '+qa'
+fi
+ignore_generated_neovim_files

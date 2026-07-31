@@ -1,0 +1,336 @@
+" -- General --
+if !exists("g:os")
+    if has("win64") || has("win32") || has("win16")
+        let g:os = "Windows"
+    else
+        let g:os = substitute(system('uname'), '\n', '', '')
+    endif
+endif
+
+set nocompatible			" Disable vi compatibility
+set ttyfast				    " Faster scrolling when started in terminal
+
+set mouse=a				    " Enable mouse support
+set history=1000			" Number of commands to remember
+set undolevels=1000			" Number of undos to remember
+
+set showmode				" Show current mode in statusline
+set showcmd				    " Show the current command in the commandline
+set hidden				    " Hide buffers instead of closing
+
+let mapleader = ","			" Define , to be the leader for new commands
+
+syntax on				    " Enable syntax highlighting
+set t_Co=256                " Set 256 color support
+set guifont=Hack\ 10
+set encoding=utf-8
+set autowrite               " Save on next, rewind, last, first, prev, make...
+
+if (has("termguicolors"))
+	set termguicolors		" Use GUI colors in terminal (term must support it)
+endif
+
+set directory=~/.vim/tmp,.
+set backupdir=~/.vim/tmp,.
+
+set scrolloff=0				" Keep n lines above/below cursor
+set autoindent				" Auto indent based on previous line
+"set linebreak
+"set wrap
+set colorcolumn=101			" Set visual marker color column 81
+
+set tabstop=4
+set shiftwidth=4
+set softtabstop=4
+set textwidth=100
+set noexpandtab
+
+" Mode colors
+"highlight LineNr guifg=lightblue ctermfg=blue
+"autocmd InsertEnter * highlight LineNr guifg=lightgreen ctermfg=green
+"autocmd InsertEnter * highlight LineNr guifg=darkgray ctermfg=darkgray
+"autocmd InsertLeave * highlight LineNr guifg=lightblue ctermfg=blue
+"hi normal ctermbg=none
+
+" Show trailing whitespaces
+highlight default link TrailingWhitespace ErrorMsg
+autocmd InsertEnter * match TrailingWhitespace /\s\+\%#\@<!$/
+autocmd InsertLeave * match TrailingWhitespace /\s\+$/
+
+" Map jj/jk to ESC
+inoremap jj <ESC>
+inoremap jk <ESC>
+" for less timeout wenn switching mode with jj/jk
+autocmd InsertEnter * set timeoutlen=100
+autocmd InsertLeave * set timeoutlen=1000
+
+" Close all buffers except active one
+command! BufCurOnly execute '%bdelete|edit#|bdelete#'
+nnoremap <leader>bo :BufCurOnly<CR>
+
+" Use jq to format current file and set the ft to json
+nnoremap <leader>fj :%!jq .<CR>:set ft=json<CR>
+
+" Copy/Paste to system clipboard
+vmap <leader>y "+y
+vmap <leader>d "+d
+nmap <leader>p "+p
+nmap <leader>P "+P
+vmap <leader>p "+p
+vmap <leader>P "+P
+if g:os == "Darwin"
+		xnoremap <silent> "+y y:call system("pbcopy", @")<cr>
+		nnoremap <silent> "+p :let @"=substitute(system("pbpaste"), '<C-v><C-m>', '', 'g')<cr>p
+		nnoremap <silent> "*p :let @"=substitute(system("pbpaste"), '<C-v><C-m>', '', 'g')<cr>p
+elseif g:os == "Linux"
+	if "$XDG_SESSION_TYPE" == "wayland"
+		" Wayland clipboard stuff
+		xnoremap <silent> "+y y:call system("wl-copy", @")<cr>
+		nnoremap <silent> "+p :let @"=substitute(system("wl-paste --no-newline"), '<C-v><C-m>', '', 'g')<cr>p
+		nnoremap <silent> "*p :let @"=substitute(system("wl-paste --no-newline --primary"), '<C-v><C-m>', '', 'g')<cr>p
+	else
+		" X11 clipboard stuff
+		xnoremap <silent> "+y y:call system("xclip -sel clip", @")<cr>
+		nnoremap <silent> "+p :let @"=substitute(system("xclip -o -sel clip"), '<C-v><C-m>', '', 'g')<cr>p
+		nnoremap <silent> "*p :let @"=substitute(system("xclip -o -sel clip"), '<C-v><C-m>', '', 'g')<cr>p
+	endif
+elseif g:os == "Windows"
+endif
+
+" -- Searching --
+set ignorecase				" Ignore case in in search
+set smartcase				" Only ignore case when all letters are lowercase
+set incsearch				" Find as you type
+set showmatch				" Show matching brackets/parentheses
+set hlsearch				" Highlight search results
+
+" swift run
+nnoremap <leader>r :w \| !swift run<CR>
+
+" quick substitute all
+nnoremap <leader>sa :%s/\<<C-r><C-w>\>//g<Left><Left>
+
+" quick substitute choosen
+nnoremap <leader>sc :%s/\<<C-r><C-w>\>//gc<Left><Left><Left>
+
+" search for exact string
+nnoremap <leader>f /\<\><Left><Left>
+
+" ',' <space> to switch of highlight after search
+nnoremap <leader><space> :noh<cr>
+
+set wildmenu				" Tab completion in command line
+set wildmode=list:longest	" Mode of completion
+set wildignore=*.o,*~,*.a,.DS_Store,.git,.hg,.svn
+
+" -- GUI, Buffers and Splits --
+set guioptions-=m  			" Remove menu bar
+set guioptions-=T  			" Remove toolbar
+set guioptions-=L  			" Remove left-hand scroll bar
+set guioptions-=r  		    " Remove right-hand scroll bar
+
+"set visualbell				" Flash screen instead of beep
+set noerrorbells			" Disable window flashing/beeping in error cases
+set cursorline				" Highlight the current line
+set ruler				    " Show line numbers
+set laststatus=2			" Always display status line
+set number				    " Set linenumber
+set relativenumber			" Set linenumber relative to cursor position
+
+" Autoresize splits to same size
+autocmd VimResized * wincmd =
+
+" Remap the Arrow keys to change the vertical/horizontal size
+nnoremap <left> :vertical resize +5<cr>
+nnoremap <right> :vertical resize -5<cr>
+nnoremap <up> :resize +5<cr>
+nnoremap <down> :resize -5<cr>
+
+" Switch to next buffer
+nnoremap <leader>bn :bnext<CR>
+
+" Open buffer list
+nnoremap <leader>lb :ls<CR>
+
+" Open buffer list and prepare switch for buffer number input
+nnoremap <leader>sb :ls<CR>:b<Space>
+nnoremap <leader>bs :ls<CR>:b<Space>
+
+" Open last edited buffer
+nnoremap <leader>be <C-^>
+
+" Switch to previous buffer
+nnoremap <leader>bp :bprev<CR>
+
+" close current buffer
+nnoremap <leader>bd :bd<cr>
+
+autocmd BufEnter * silent! lcd %:p:h	" Set working dir to dir of current file
+
+" skip quickfix buffer while buffer switching
+augroup qf
+	autocmd!
+	autocmd FileType qf set nobuflisted
+augroup END
+
+" :Buffer next/prev
+:map cn <esc>:cn<cr>
+:map cp <esc>:cp<cr>
+
+" cwindow open/close
+:map cc <esc>:cclose<cr>
+:map co <esc>:copen<cr>
+nnoremap <leader>co :copen<CR>
+nnoremap <leader>cc :cclose<CR>
+
+autocmd QuickFixCmdPost [^l]* nested :bot cwindow
+autocmd QuickFixCmdPost    l* nested lwindow
+
+" Must be below botright, else cwindow would
+" not spawn on the entire width of the window (still true?)
+set splitright              "open new vertical splits on the right
+
+" -- Programming -Assemly --
+autocmd BufRead,BufNewFile *.{asm} set ft=nasm
+
+" -- Programming -C/C++ --
+set cinoptions=:0,l1,t0,g0,(0
+
+" Use <Tab> to switch between brackets
+nnoremap <tab> %
+vnoremap <tab> %
+
+function SearchBuildDir()
+    if isdirectory(expand('%:p:h') . '/bin')
+        return expand('%:p:h') . 'bin'
+    endif
+    if isdirectory(expand('%:p:h') . '/../bin')
+        return expand('%:p:h') . '/../bin'
+    endif
+    return expand('%:p:h')
+endfunction
+
+" switch between .h and .cpp with tab
+nnoremap <leader><tab> :e %:p:s,.h$,.X123X,:s,.cpp$,.h,:s,.X123X$,.cpp,<CR>
+
+" Call Make from vim-dispatch
+:map <Leader>m :Make<CR>
+
+" Exec a script/executable called main
+:map <Leader>e :!./main<CR>
+
+" remove all trailing whitespaces before saving
+autocmd BufWritePre *.{c,cpp,h,hpp,vert,frag,geom,tesc,tese,comp,Makefile} :%s/\s\+$//e
+
+filetype plugin indent on
+
+" -- Plugings --
+
+" Zenwritten is the shared editor theme; see ../themes/theme.conf.
+set background=dark
+colorscheme zenwritten
+
+" -- Git fugitive --
+" Force git fugitive diff in vertical splits
+set diffopt+=vertical
+
+" -- Lightline --
+function! LightLineModified()
+	if &filetype == "help"
+		return ""
+	elseif &modified
+		return "+"
+	elseif &modifiable
+		return ""
+	else
+		return ""
+	endif
+endfunction
+
+function! LightLineReadonly()
+	if &filetype == "help"
+		return ""
+	elseif &readonly
+		return ""
+	else
+		return ""
+	endif
+endfunction
+
+function! LightLineFugitive()
+	if exists("*fugitive#head")
+		let _ = fugitive#head()
+		return strlen(_) ? ' '._ : ''
+	endif
+	return ''
+endfunction
+
+function! LightLineFilename()
+	return ('' != LightLineReadonly() ? LightLineReadonly() . ' ' : '') .
+				\ ('' != expand('%:t') ? expand('%:t') : '[No Name]') .
+				\ ('' != LightLineModified() ? ' ' . LightLineModified() : '')
+endfunction
+
+let g:ctrlp_status_func = {
+			\ 'main': 'CtrlPStatusFunc_1',
+			\ 'prog': 'CtrlPStatusFunc_2',
+			\ }
+
+function! CtrlPStatusFunc_1(focus, byfname, regex, prev, item, next, marked)
+	return lightline#statusline(0)
+endfunction
+
+function! CtrlPStatusFunc_2(str)
+	return lightline#statusline(0)
+endfunction
+
+let g:ctrlp_working_path_mode = 'ra'
+set wildignore+=*/tmp/*,*.so,*.swp,*.zip     " MacOSX/Linux
+set wildignore+=*\\tmp\\*,*.swp,*.zip,*.exe  " Windows
+
+let g:ctrlp_custom_ignore = {
+  \ 'dir':  '\v[\/]\.(git|hg|svn)$',
+  \ 'file': '\v\.(exe|so|dll)$',
+  \ 'link': 'some_bad_symbolic_links',
+  \ }
+
+function! LightLineFileformat()
+	return winwidth(0) > 70 ? &fileformat : ''
+endfunction
+
+function! LightLineFiletype()
+	return winwidth(0) > 70 ? (strlen(&filetype) ? &filetype : 'no ft') : ''
+endfunction
+
+function! LightLineFileencoding()
+	return winwidth(0) > 70 ? (strlen(&fenc) ? &fenc : &enc) : ''
+endfunction
+
+" Overwrite vims background (dark/light) detection
+let g:lumen_startup_overwrite = 1
+
+let g:lightline = {
+		\ 'colorscheme': 'zenwritten',
+		\ 'active': {
+		\   'left': [ [ 'mode', 'paste' ],
+		\             [ 'fugitive', 'filename' ] ],
+		\   'right': [ [ 'lineinfo' ], [ 'percent' ],
+		\             [ 'fileformat', 'fileencoding', 'filetype' ] ]
+		\ },
+		\ 'component_function': {
+		\   'fugitive': 'LightLineFugitive',
+		\   'readonly': 'LightLineReadonly',
+		\   'modified': 'LightLineModified',
+		\   'filename': 'LightLineFilename',
+		\   'fileformat': 'LightLineFileformat',
+		\   'filetype': 'LightLineFiletype',
+		\   'fileencoding': 'LightLineFileencoding',
+		\ },
+		\ }
+
+" Workaround to change lightline colorscheme with background variable
+autocmd OptionSet background
+      \ execute 'source' globpath(&rtp, 'autoload/lightline/colorscheme/zenwritten.vim')
+      \ | call lightline#colorscheme() | call lightline#update()
+
+set rtp+=/opt/homebrew/opt/fzf

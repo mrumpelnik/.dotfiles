@@ -1,0 +1,11 @@
+[ui]
+theme = "terminal"
+
+[keys]
+accept = ["tab"]
+accept_and_run = ["enter", "shift-enter"]
+next = ["down", "ctrl-n"]
+
+[behavior]
+show_hidden_files = true
+wrap_around = true

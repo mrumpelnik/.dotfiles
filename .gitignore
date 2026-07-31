@@ -1,0 +1,10 @@
+# Backups created by install.sh.
+/old/
+
+# Runtime and operating-system files.
+*.log
+.DS_Store
+
+# Pi dependencies must remain outside the dotfiles repository.
+/pi/node_modules/
+/pi/npm/

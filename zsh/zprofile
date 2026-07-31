@@ -1,0 +1,20 @@
+if [[ -z "$LC_ALL" ]]; then
+	export LC_ALL='en_US.UTF-8'
+fi
+if [[ -z "$LANG" ]]; then
+	export LANG='en_US.UTF-8'
+fi
+
+# default is '*?_-.[]~=/&;!#$%^(){}<>'
+# remove '/' to partially remove paths components
+export WORDCHARS='*?_-.[]~=&;!#$%^(){}<>'
+
+export HOMEBREW_NO_ANALYTICS=1
+
+if [[ -x /opt/homebrew/bin/brew ]]; then
+	 eval "$(/opt/homebrew/bin/brew shellenv)"
+elif [[ -x /usr/local/bin/brew ]]; then
+	 eval "$(/usr/local/bin/brew shellenv)"
+elif command -v brew >/dev/null 2>&1; then
+	 eval "$(brew shellenv)"
+fi

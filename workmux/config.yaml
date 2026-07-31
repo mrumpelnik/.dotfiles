@@ -1,0 +1,13 @@
+# Local, explicitly named worktree sessions. No agent or LLM integration.
+mode: session
+window_prefix: ""
+worktree_naming: full
+merge_strategy: merge
+merge_keep: false
+
+panes:
+  - command: nvim
+    focus: true
+  - split: horizontal
+    percentage: 20
+nerdfont: true

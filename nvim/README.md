@@ -1,0 +1,376 @@
+# Personal Neovim Configuration
+
+This configuration is independent of `~/.vimrc`. It uses the same leader key
+and selected shortcuts, while keeping Neovim plugins and settings separate.
+
+The leader key is `,`.
+
+## Open this help
+
+- `,h` or `:NvimConfigHelp` — open this file in a floating help window
+- `q` or `<Esc>` — close the floating help window
+
+## Personal editor shortcuts
+
+### Insert mode
+
+- `jj` / `jk` — leave Insert mode
+- The mapping timeout is `100ms` in Insert mode for a fast escape
+
+### Search and substitution
+
+- `,sa` — prepare substitute-all for the word under the cursor
+- `,sc` — prepare substitute-with-confirmation for the word under the cursor
+- `,f` — search for an exact string
+- `,<Space>` — clear search highlighting
+
+### Clipboard
+
+- Visual `,y` — copy to the system clipboard
+- Visual `,d` — cut to the system clipboard
+- Normal `,p` / `,P` — paste after/before from the system clipboard
+- Visual `,p` / `,P` — paste after/before from the system clipboard
+- Normal `,ac` — open a Snacks input prompt for the current file and line, then
+  copy the reference and comment to the system clipboard with `<Enter>`
+- Visual `,ac` — open a Snacks input prompt for the selected file range, then copy the
+  reference and comment to the system clipboard with `<Enter>`
+- Press `<Esc>` in the comment box to cancel without changing the clipboard
+
+### Buffers and windows
+
+- `,bn` / `,bp` — next/previous buffer
+- `,be` — switch to the last edited buffer
+- `,bd` — delete the current buffer
+- `,bo` — keep only the current buffer
+- `,lb` — list buffers
+- `,sb` / `,bs` — start choosing a buffer by number
+- Arrow keys — resize the current split
+
+### Quickfix
+
+- `cn` / `cp` — next/previous quickfix item
+- `co` / `,co` — open quickfix
+- `cc` / `,cc` — close quickfix
+- Press `<Enter>` on a quickfix item to jump to its file and line
+
+### Other editor helpers
+
+- Normal/Visual `<Tab>` — jump to the matching bracket
+- `,mf` — format the current buffer with the configured Conform formatter
+- `,<Tab>` — switch between C/C++ header and implementation files
+
+Files changed externally are reloaded automatically when the buffer has no
+local edits. If the buffer also has unsaved changes, Neovim keeps the normal
+external-change warning so you can decide how to reconcile them.
+
+## File explorer and search
+
+- `,e` — open or focus the Snacks Explorer
+- `,o` — reveal the current file in the Snacks Explorer
+- `,ff` — find files
+- `,fg` — search project text
+- `,fb` — find buffers
+- `,fr` — recent files
+- `,fh` — search help tags
+- `,fd` / `,fD` — workspace/current-buffer diagnostics
+- `,fs` / `,fS` — current-file/workspace LSP symbols
+- `,fi` — find SF Symbols with compact aligned glyphs and a wider preview,
+  with a bold heading, foreground-tinted image, availability, and rendering modes
+
+The SF Symbols picker uses [sfsymbols.nvim](https://github.com/mrumpelnik/sfsymbols.nvim),
+managed by lazy.nvim, and requires SF Symbols installed in `/Applications` on macOS. Use `:SFSymbols` or
+`:SFSymbols check` to open it with an initial fuzzy query. `<Enter>` copies the
+selected symbol name to the clipboard; `<C-i>` inserts the name after the cursor
+in the original buffer. Tab and Shift-Tab do not multi-select results; `<C-a>`
+is not remapped and retains the input window's native behavior. Terminals that
+report Tab as Ctrl-I may trigger insertion with Tab. The selected symbol is
+rendered on demand by a small AppKit helper into a temporary PNG in a per-picker
+cache directory. The PNG is removed when the selection changes, filtering leaves
+no results, the picker closes, or Neovim exits; the helper binary persists in Neovim's cache. The
+helper builds on first preview with `swiftc`; its image uses the preview's
+text foreground, with a neutral gray fallback. Snacks image support and a
+Kitty Graphics Protocol-capable terminal are required. Symbols unavailable on
+the running macOS version show their platform availability with an unavailable
+message.
+
+Inside the Snacks Explorer, `<Enter>` opens the selected file or directory,
+`q` closes it, `P` toggles the preview, `H` toggles hidden files, and `I`
+toggles ignored files. File operations include `a` to add, `d` to move to
+Trash, `r` to rename, `c` to copy, and `m` to move. Git status and diagnostic
+indicators are enabled.
+
+The Explorer preview supports images through the Kitty Graphics Protocol. The
+tmux configuration enables passthrough for Ghostty, and the installer provides
+ImageMagick for previews of non-PNG formats. Use `:checkhealth snacks` if an
+image does not render.
+
+Inside a Snacks picker, type to filter, `<Enter>` opens the selected item,
+`<Esc>` closes the picker, and `<C-q>` sends the results to quickfix.
+
+For Swift symbols, put the cursor on the symbol and use `gd` for its
+definition, `gr` for references, and `,rn` for a SourceKit-aware rename. Review
+the edits and use `:wa` to save all changed files.
+
+For a plain text replacement after sending search results to quickfix, use:
+
+```vim
+:cfdo %s/\<OldName\>/NewName/g | update
+```
+
+This replaces the exact word once per file represented in quickfix. Prefer
+`,rn` for Swift classes, methods, and properties because it understands symbol
+references.
+
+## Swift LSP and completion
+
+SourceKit-LSP is used for Swift language support and completion.
+
+### Normal mode
+
+- `K` — show LSP hover information
+- `,ad` — open the symbol under the cursor in Apple Developer Documentation
+- `gd` — find definitions with the Snacks picker
+- `gr` — find references with the Snacks picker
+- `,d` — show diagnostics for the current line
+- `,ca` — code actions
+- `,rn` — rename symbol
+
+### Insert mode completion
+
+- `<C-k>` / `<C-j>` — previous/next completion item
+- `<C-Space>` — trigger completion
+- `<C-e>` — close completion
+- `<Enter>` — confirm the selected completion
+- `<Tab>` / `<S-Tab>` — next/previous completion item or snippet jump
+
+## Formatting and linting
+
+Conform formats supported buffers automatically when they are saved. It uses
+Apple's Swift 6 formatter for Swift, `clang-format` for C-family files, and
+`jq` for JSON. `nvim/install.sh` installs the required Homebrew tools used by
+this configuration: `xcode-build-server`, `ripgrep`, `jq`, `clang-format`,
+`imagemagick`, `swiftlint`, and `fd`. Apple's Swift formatter comes from
+Xcode.
+
+- `,mf` — format the current buffer manually
+- `,ml` / `:ProjectLintFile` — lint the current Swift file
+- `:ProjectFormat` — format the project's discovered Swift source directories
+- `:ProjectLint` — lint the project's discovered Swift source directories
+
+The project commands use Apple's `swift format` and SwiftLint according to the
+current project's configuration files.
+
+## Git
+
+Lazygit handles Git operations in a tmux popup. Gitsigns shows inline changes
+and hunk actions, CodeDiff provides side-by-side and inline reviews with
+line- and character-level highlighting, and Atlas provides the GitHub PR
+workflow.
+
+### Inline changes and hunks
+
+- `]c` / `[c` — next/previous changed hunk
+- `,hp` — preview the current hunk in a popup
+- `,hi` — preview the current hunk inline
+- `,hs` / `,hr` — stage/reset the current hunk
+- Visual `,hs` / `,hr` — stage/reset the selected hunk
+- `,hS` / `,hR` — stage/reset the whole buffer
+
+### Multi-file review and history
+
+Use `<leader>gd` to choose a diff target from a Snacks picker. It includes the
+working tree, staged changes, local and remote branches, and recent commits.
+CodeDiff uses its default keymaps. Run `g?` inside a CodeDiff view to see them.
+The main review keys are `]c` / `[c` for hunks, `]f` / `[f` for files, `t` to
+toggle side-by-side/inline layout, `gc` to toggle compact mode, and `q` to
+close. Use `:CodeDiff main...HEAD` for a PR-style local review and
+`:CodeDiff history` for commit history.
+
+Atlas uses its default keymaps. Run `g?` inside Atlas to see them. Its main PR
+keys are `gd` to open the diff, `gc` to check out the PR, `A` for PR actions,
+and `a` / `i` to add or reply to comments.
+
+## Xcode MCP
+
+The reusable [xcode-mcp.nvim](https://github.com/mrumpelnik/xcode-mcp.nvim)
+plugin is installed and updated by lazy.nvim from GitHub. The local checkout at
+`~/Developer/xcode-mcp.nvim` is for plugin development only and is not loaded by
+this configuration. See the upstream README for its complete requirements,
+transport contract, API, and command reference.
+
+The plugin uses the active Xcode developer directory by default. The dotfiles
+configuration currently overrides this to
+`/Applications/Xcode-beta.app/Contents/Developer`. The `developer_dir` setting
+is optional; omit it in `lua/config/xcode.lua` to use the active Xcode
+toolchain.
+
+The configuration uses an already-loaded `require("mcp")` client when one is
+available. Otherwise the plugin creates its built-in stdio transport and
+launches `xcrun mcpbridge` on demand. The plugin does not enable, open, or stop
+Xcode's headless MCP service; run those Xcode commands yourself first.
+`:XcodeMCPConnect` and `:XcodeMCPDisconnect` explicitly control the bridge
+process owned by Neovim.
+
+The configured `developer_dir` is sent as `DEVELOPER_DIR` to the MCP bridge and
+the build-server process, so both use the selected Xcode toolchain without
+changing `xcode-select`. SourceKit-LSP uses the same configured toolchain.
+Optional `MCP_XCODE_PID` and `MCP_XCODE_SESSION_ID` values are forwarded
+automatically from Neovim's environment when present.
+
+The dotfiles require and enable the `xcode-build-server` integration in
+automatic mode. When it creates or refreshes `buildServer.json`, the plugin
+reloads SourceKit-LSP clients associated with that project after a successful
+changed configuration. Missing or unchanged build-server files do not cause an
+LSP restart.
+
+Start here:
+
+1. Use `,xo` to open or select the workspace.
+2. Use `,xs` and `,xd` to select the scheme and destination.
+3. Use `,xb` or `,xr` to build or run.
+4. Use `,xq`, `,xx`, or `,xC` for diagnostics, build errors, or console output.
+5. Use `,xt`, `,xc`, or `,ds` to run tests or start the debugger.
+
+The dotfiles set `startup = { mode = "nearest" }`: the plugin searches from the
+current directory upward and opens the closest project or workspace
+automatically. If the nearest directory contains multiple candidates, the
+workspace picker appears.
+
+DAP is part of this local setup. `nvim-dap`, `nvim-nio`, and `nvim-dap-ui` are
+loaded with the Xcode plugin, and the selected Xcode toolchain provides
+`lldb-dap`. Use `:XcodeDapStart` or `,ds` for the normal launch-and-attach
+workflow. The reusable plugin README covers the adapter's detailed behavior.
+
+Xcode prompts use the global Snacks-backed `vim.ui.select` for workspace,
+scheme, destination, and test selection. Other plugin prompts use the same
+picker UI.
+
+If you have another offline MCP client, edit `lua/config/xcode.lua` to pass it
+as the `mcp` option. The client must provide the asynchronous interface:
+
+```lua
+client.call(tool, args, callback)
+```
+
+An already-loaded client can also be attached later with
+`require("xcode").set_mcp(client)`.
+
+For the complete command and API reference, see the
+[xcode-mcp.nvim README](https://github.com/mrumpelnik/xcode-mcp.nvim#readme). The local
+shortcuts below cover the normal workflow. The most useful direct commands
+are `:XcodeMCPConnect`, `:XcodeMCPDisconnect`, `:XcodeHealth`, `:XcodeStatus`,
+`:XcodeRefreshPreview`, and `:XcodeReconcileOperation`.
+
+The dotfiles also define these normal-mode shortcuts:
+
+- `,X` — open the Xcode action menu; available actions show right-aligned
+  shortcuts, with uncertain-operation recovery appearing only when needed.
+  With a workspace selected, Clean, LSP Repair, Build Settings Sync, and Build
+  Server Status are menu-only actions without dedicated shortcuts. Cleaning
+  requires confirmation; LSP Repair tries existing logs before offering a
+  clean and rebuild.
+- `,xo` — open or select a workspace
+- `,xw` — toggle the open-workspaces pane
+- `,xb` — build the project
+- `,xB` — build the project for testing
+- `,xr` — run the project
+- `,xk` — stop the project
+- `,xC` — show the Xcode console
+- `,xt` — run all tests
+- `,x.` — repeat the last test run
+- `,xc` — run the test at the cursor
+- `,xe` — toggle the test explorer
+- `,xs` — select a scheme
+- `,xd` — select a run destination
+- `,xP` — render the SwiftUI preview in the Snacks Explorer
+- `,xpl` — select a test plan
+- `,xR` — refresh the test explorer
+- `,xS` — run selected tests
+- `,xT` — toggle test status
+- `,xl` — toggle the build log
+- `,xx` — show build errors
+- `,xp` — render the SwiftUI preview in a Snacks image buffer
+- `,xpr` — refresh the last rendered SwiftUI preview
+- `,xv` — choose a SwiftUI preview color-scheme/orientation combination
+- `,xq` — refresh diagnostics for the current file
+- `,xh` — check Xcode MCP health
+- `,xi` — toggle Xcode status
+- `,db` — toggle a DAP source breakpoint at the cursor
+- `,dd` / `,ds` — launch the project and attach `lldb-dap`
+- `,dc` — continue execution
+- `,dn` / `,di` / `,do` — step over / into / out
+- `,dp` — pause execution
+- `,dx` — stop the DAP session and Xcode target
+- `,dv` — evaluate the expression under the cursor
+- `,dV` — show DAP scopes and variables
+- `,de` — enter an LLDB expression to evaluate
+- `,du` — toggle the DAP scopes, stack, and console panes
+- `,dr` — open the DAP/LLDB REPL
+
+The statusline shows a small `Xcode?` indicator only when a timeout or
+disconnect leaves an operation uncertain. Open `,xi` or `:XcodeStatus` to see
+the operation name, ID, and reason. The `,X` action menu then exposes
+`Reconcile uncertain Xcode operation`; it is not shown during normal work and
+has no permanent reset mapping. Verify the operation in Xcode before clearing
+the local guard, because reconciliation does not cancel or inspect Xcode.
+
+The dotfiles configuration opens the returned preview image in a Snacks image
+buffer by default. `,xP` instead reveals the rendered image in the Snacks
+Explorer, selects it, and shows its image preview. The rendered path is also
+stored in `require("xcode").status().last_preview.path`. The reusable plugin
+still defaults to macOS `open` when no handler is configured and supports
+per-call handlers for alternate display methods. When the current file
+contains multiple `#Preview` macros or `PreviewProvider` declarations, either
+preview shortcut opens a picker. Preview discovery is a small built-in Lua
+source scanner and has no Tree-sitter or plugin dependency. When available, DAP
+owns the active debug session, breakpoint signs, stop location, scopes, and
+LLDB REPL.
+Press `q` in the image buffer to close the preview split. Closing its last
+window wipes the buffer and deletes the rendered image file; the Explorer
+preview does not delete files. The stored `last_preview.path` may then refer to
+a deleted file; refreshing renders a new image.
+Once Snacks has read the image dimensions, the split width is adjusted to match
+the displayed image width.
+
+The dotfiles preview configuration maps Neovim's current `vim.o.background` to
+Xcode's light or dark color-scheme variant when rendering. Orientation is left
+unset, so Xcode keeps its default unless the reusable plugin is configured with
+`preview.orientation`.
+
+Managed Xcode panes are plugin-owned scratch buffers: they are non-file,
+non-swap, disposable buffers that are reused by their toggle commands. They
+support normal scrolling, searching, and copying, and `q` closes the current
+managed pane. Workspace-dependent commands auto-open the configured or
+discovered workspace when needed.
+
+`:XcodeGetTestList` opens the managed test explorer pane. Tests are grouped by
+target and source path, and each test has a checkbox and execution status. In
+the pane, press `<Space>` to select a test, `<Enter>` to expand or collapse a
+group, `<Tab>` to expand or collapse all groups, `a` or `u` to select or clear
+all tests, `t` to run the checked tests, `r` to refresh, `o` to open the current
+test's source location, `[`/`]` to jump between failures, and `q` to close the
+pane. `:XcodeRunSomeTests` runs the checked tests when the pane is open.
+
+When the explorer is closed, `:XcodeRunSomeTests` and
+`:XcodeRunSelectedTests` open it. Select tests in the explorer with `<Space>`
+and run them with `t` or `:XcodeRunSelectedTests`.
+
+Failed tests open one quickfix entry per reported failure/assertion with the
+failure location parsed from Xcode's error message when available, so `<Enter>`
+jumps to the assertion.
+Swift Testing expectations keep that single selectable entry while displaying
+the expectation and Xcode's compared values on separate lines.
+If the test action fails while building the test bundle, the plugin fetches
+Xcode's build log and opens those build errors in quickfix instead.
+
+The API is also available through `require("xcode")`. This configuration binds
+the plugin's DAP commands for debugging; MCP is used for workspace and project
+operations.
+
+
+## Appearance
+
+- Zenwritten is the colorscheme
+- Zenwritten follows Neovim's background setting for its dark and light variants
+
+The regular Vim configuration is not sourced or modified by this setup.

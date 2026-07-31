@@ -1,0 +1,25 @@
+[core]
+	editor = vim
+	excludesfile = ~/.gitignore_global
+[diff]
+	tool = vimdiff
+[push]
+	default = simple
+[alias]
+    st = status
+    br = branch
+    ci = commit
+    co = checkout
+    cob = checkout -b
+    tip = !git --no-pager log -1
+    ls = log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit --
+	yolo = !git commit -am \"$(curl -s whatthecommit.com/index.txt)\"
+[filter "lfs"]
+	process = git-lfs filter-process
+	required = true
+	clean = git-lfs clean -- %f
+	smudge = git-lfs smudge -- %f
+[difftool]
+	prompt = false
+[include]
+	path = ~/.gitconfig.local

@@ -1,0 +1,50 @@
+#
+# ~/.aliases
+#
+
+# Folder navigation
+alias cd..='cd ..'
+alias cd...='cd ...'
+alias cd....='cd ....'
+alias cd.....='cd .....'
+
+# Create folder and cd into it
+function md {
+	mkdir -p "$1" && cd "$1"
+}
+
+alias ls="ls --color=auto"
+alias ll="ls -l"
+alias la="ls -a"
+alias lla="ls -la"
+
+# prompt before overwrite
+#alias mv="mv -i"
+#alias cp="cp -i"
+#alias rm="rm -i"
+
+#alias vim=nvim
+alias gdb="gdb -q"
+alias grep="grep --color=auto --exclude-dir={.git,.hg,.svn}"
+
+# ed with prompt string
+alias ed='ed -p:'
+
+alias weather='curl wttr.in'
+alias wttr='curl wttr.in'
+alias moon='curl wttr.in/moon'
+
+# Project picker
+alias tp='tmux-project'
+
+# For fancy days that never happen
+alias git-yolo='git commit -a -m "$(curl -s http://whatthecommit.com/index.txt)" && git push -f'
+
+#
+# zsh specific
+#
+if [[ -n "$ZSH_VERSION" ]]; then
+	alias -g ...='../..'
+	alias -g ....='../../..'
+	alias -g .....='../../../..'
+fi

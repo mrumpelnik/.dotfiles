@@ -1,0 +1,74 @@
+$include /etc/inputrc
+
+set keymap vi
+set editing-mode vi
+set bell-style none
+
+set show-mode-in-prompt On
+set vi-ins-mode-string "[\1\e[1;32m\2+\1\e[0m\2]"
+set vi-cmd-mode-string "[\1\e[1;34m\2:\1\e[0m\2]"
+
+# change cursor to bar in insert mode
+# set vi-ins-mode-string \1\e[6 q\2
+# set vi-cmd-mode-string \1\e[2 q\2
+
+set colored-stats On
+set completion-ignore-case On
+set completion-prefix-display-length 3
+set mark-symlinked-directories On
+set show-all-if-ambiguous On
+set show-all-if-unmodified On
+set visible-stats On
+
+# \C-key = Control key
+# \ekey = Alt key
+$if mode=vi
+
+	set keymap vi-command
+	# these are for vi-command mode
+	"\e[A": history-search-backward
+	"\e[B": history-search-forward
+	"gg": beginning-of-history
+	"G": end-of-history
+
+	set keymap vi-insert
+	# these are for vi-insert mode
+	"\e[A": history-search-backward
+	"\e[B": history-search-forward
+    "jk": vi-movement-mode
+
+	# Movement
+    "\C-a": beginning-of-line
+    "\C-e": end-of-line
+    "\C-f": forward-char
+    "\C-b": backward-char
+    "\ef": forward-word
+    "\eb": backward-word
+    "\C-l": clear-screen
+
+    "\C-j": menu-complete
+    "\C-n": menu-complete-backward
+
+	# Text changing
+    "\C-d": delete-char
+    "\C-h": backward-delete-char
+    "\C-p": forward-backward-delete-char
+    "\C-t": transpose-chars
+    "\et": transpose-words
+    "\eu": upcase-word
+    "\el": downcase-word
+    "\ec": capitalize-word
+
+	# Killing and Yanking
+    "\C-k": kill-line
+    "\C-x": backward-kill-line
+    "\ed": kill-word
+    "\C-u": unix-line-discard
+    "\C-w": unix-word-rubout
+    "\C-y": yank
+    "\ey": yank-pop
+
+	# Miscellaneous
+    "\C-_": undo
+
+$endif
