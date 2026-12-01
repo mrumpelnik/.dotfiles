@@ -10,4 +10,4 @@ lumen|https://github.com/vimpostor/vim-lumen.git|97157aac9f0d24c144a3defdfe5057e
 zenbones|https://github.com/zenbones-theme/zenbones.nvim.git|8304d8df9b823ff11e103afa62f38c39f534abe6
 swift|https://github.com/keith/swift.vim.git|75990ecbcaccae5cfb77fb847a7bfa0b925b858d
 syntax-extra|https://github.com/justinmk/vim-syntax-extra.git|5906eeab33e1e50ebf13b6fbbb4442e22f67b2b2
-tmux-navigator|https://github.com/christoomey/vim-tmux-navigator|e41c431a0c7b7388ae7ba341f01a0d217eb3a432
+tmux-navigator|https://github.com/christoomey/vim-tmux-navigator|fb217852efb294a50a10507fc8d53709696b6e23
