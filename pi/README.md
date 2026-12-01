@@ -5,9 +5,11 @@ configuration installed under `~/.pi`. If `PI_CODING_AGENT_DIR` is set, the
 installer follows that directory instead.
 
 Run `./install.sh` to install the tracked resources and install/update Pi. Pi
-requires Node.js 22.6 or newer and npm; when npm is unavailable, the installer
-installs the required Node.js Homebrew package. Run `./update.sh` to update Pi
-and its configured packages to their newest releases with `pi update --all`.
+requires Node.js 22.19 or newer and npm. The installer uses the platform
+package manager if no suitable Node/npm is on `PATH`, and installs Pi without
+sudo (using `~/.local` if the global npm prefix is not usable). Run
+`./update.sh` to update Pi and its configured packages with `pi update --all`
+when the managed settings link is installed.
 
 ## Managed resources
 
@@ -59,6 +61,22 @@ The OS sandbox and automatic host-tool routing live in the standalone
 `pi-guarded-tools` package. It is not installed or loaded by this dotfiles
 repository; integration will be documented here once it is part of the
 managed configuration.
+
+## Linux desktop and headless sessions
+
+- `pi-mcp-adapter` needs an unlocked Secret Service/libsecret keyring for
+  persistent OAuth. On remote systems, its [headless sign-in flow][mcp-auth]
+  can use a local browser, but the remote Pi session still needs a usable
+  credential store. The adapter fails closed if the store is unavailable;
+  the installer does not change the store or weaken token handling. The
+  optional `keyctl` command lets the adapter retry after a revoked keyring
+  in a long-running tmux session.
+- `pi-caffeinate` uses `systemd-inhibit` for Linux sleep inhibition. Display
+  inhibition additionally needs a desktop ScreenSaver D-Bus service. A
+  headless session may offer only partial or no inhibition; the extension
+  reports that limitation and Pi itself can still run.
+
+[mcp-auth]: https://github.com/nicobailon/pi-mcp-adapter/blob/main/docs/auth.md#remoteheadless-authentication
 
 ## Secrets and paths
 

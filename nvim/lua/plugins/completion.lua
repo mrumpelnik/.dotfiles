@@ -58,16 +58,27 @@ return {
     event = { "BufReadPre *.swift", "BufNewFile *.swift" },
     dependencies = { "hrsh7th/cmp-nvim-lsp" },
     config = function()
-      local capabilities = require("cmp_nvim_lsp").default_capabilities()
-      local swift_docs = require("config.swift_docs")
-      local developer_dir = require("xcode.config").get().developer_dir
-      if developer_dir == nil or developer_dir == "" then
-        developer_dir = vim.env.DEVELOPER_DIR
+      local cmd, developer_dir
+      if vim.fn.has("mac") == 1 then
+        -- SourceKit-LSP must use the same Xcode toolchain as the build server.
+        cmd = { "xcrun", "sourcekit-lsp" }
+        local ok, xcode_config = pcall(require, "xcode.config")
+        if ok then
+          developer_dir = xcode_config.get().developer_dir
+        end
+        if developer_dir == nil or developer_dir == "" then
+          developer_dir = vim.env.DEVELOPER_DIR
+        end
+      elseif vim.fn.executable("sourcekit-lsp") == 1 then
+        cmd = { "sourcekit-lsp" }
+      else
+        return
       end
 
+      local capabilities = require("cmp_nvim_lsp").default_capabilities()
+      local swift_docs = require("config.swift_docs")
       vim.lsp.config("sourcekit", {
-        -- SourceKit-LSP must use the same Xcode toolchain as the build server.
-        cmd = { "xcrun", "sourcekit-lsp" },
+        cmd = cmd,
         cmd_env = developer_dir and { DEVELOPER_DIR = developer_dir } or nil,
         capabilities = capabilities,
         root_dir = function(bufnr, on_dir)

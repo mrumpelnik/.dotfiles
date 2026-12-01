@@ -7,25 +7,50 @@ fi
 DOTFILES_HOME="${HOME:?HOME is not set}"
 DOTFILES_OLD_ROOT="${DOTFILES_ROOT}/old"
 
-install_brew_packages() {
-  local package
+source "${DOTFILES_ROOT}/scripts/platform.sh"
+source "${DOTFILES_ROOT}/scripts/dependencies.sh"
+source "${DOTFILES_ROOT}/scripts/releases.sh"
 
-  if (( $# == 0 )); then
-    return
-  fi
+initialize_install() {
+  detect_platform || return
+  prepare_install_path
+}
 
-  if ! command -v brew >/dev/null 2>&1; then
-    printf 'Error: Homebrew is required for the configured dependencies.\n' >&2
-    return 1
-  fi
-
-  for package in "$@"; do
-    if brew list --formula "${package}" >/dev/null 2>&1; then
-      printf 'Homebrew package %s is already installed\n' "${package}"
-    else
-      printf 'Installing Homebrew package %s\n' "${package}"
-      brew install "${package}"
-    fi
+show_install_notes() {
+  local component
+  for component in "$@"; do
+    case "${component}" in
+      ghostty)
+        if ! command -v ghostty >/dev/null 2>&1 &&
+          { [[ "${DOTFILES_PLATFORM}" != macos ]] || [[ ! -d /Applications/Ghostty.app && ! -d "${HOME}/Applications/Ghostty.app" ]]; }; then
+          printf '%s\n' 'Note: Ghostty app not detected; only its configuration will be installed.'
+        fi
+        if command -v fc-list >/dev/null 2>&1; then
+          if ! fc-list : family | grep -i -Fx 'CommitMono Nerd Font' >/dev/null; then
+            printf '%s\n' 'Note: CommitMono Nerd Font not found by fontconfig; install the font separately.'
+          fi
+        else
+          printf '%s\n' 'Note: could not check CommitMono Nerd Font (fc-list unavailable); verify it separately.'
+        fi
+        ;;
+      pi)
+        if [[ "${DOTFILES_PLATFORM}" != macos ]]; then
+          printf '%s\n' 'Note: persistent Pi MCP OAuth needs an unlocked Secret Service keyring; headless sign-in alone does not provide one.'
+          if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" && ! -S "${XDG_RUNTIME_DIR:-/run/user/${EUID}}/bus" ]]; then
+            printf '%s\n' 'Note: no session D-Bus detected; desktop keyring and display inhibition may be unavailable.'
+          fi
+          if ! command -v systemd-inhibit >/dev/null 2>&1 && ! command -v caffeinate >/dev/null 2>&1; then
+            printf '%s\n' 'Note: no systemd-inhibit or caffeinate found; Pi sleep inhibition may be unavailable.'
+          fi
+          printf '%s\n' 'Note: Pi display inhibition also needs a desktop ScreenSaver D-Bus service.'
+        fi
+        ;;
+      vim)
+        if [[ "${DOTFILES_PLATFORM}" != macos ]]; then
+          printf '%s\n' 'Note: Vim appearance detection needs a running desktop portal with a Settings backend.'
+        fi
+        ;;
+    esac
   done
 }
 
@@ -95,12 +120,16 @@ backup_existing() {
   mv "${target}" "${backup_path}"
 }
 
+is_managed_link() {
+  [[ -L "$2" && "$(readlink "$2")" == "$1" ]]
+}
+
 install_link() {
   local source="$1"
   local target="$2"
   local label="$3"
 
-  if [[ -L "${target}" && "$(readlink "${target}")" == "${source}" ]]; then
+  if is_managed_link "${source}" "${target}"; then
     printf '%s symlink is already correct: %s -> %s\n' "${label}" "${target}" "${source}"
     return
   fi
@@ -129,7 +158,7 @@ update_git_checkout() {
     return
   fi
 
-  if ! git -C "${checkout_path}" rev-parse --git-dir >/dev/null 2>&1; then
+  if [[ ! -e "${checkout_path}/.git" ]] || ! git -C "${checkout_path}" rev-parse --git-dir >/dev/null 2>&1; then
     printf 'Skipping %s: existing path is not a Git checkout\n' "${label}"
     return
   fi

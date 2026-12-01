@@ -6,15 +6,6 @@ DOTFILES_ROOT="$(cd -- "${component_root}/.." && pwd)"
 # shellcheck source=../scripts/common.sh
 source "${DOTFILES_ROOT}/scripts/common.sh"
 
-# Commands used by zshrc and its tmux/workmux helpers.
-brew_packages=(
-  fzf
-  zoxide
-  tmux
-  raine/workmux/workmux
-  coreutils
-)
-
 # Completion plugin sourced by zshrc.
 git_dependencies=(
   "${DOTFILES_HOME}/.local/bin/fzf-tab|https://github.com/Aloxaf/fzf-tab.git"
@@ -55,9 +46,15 @@ else
   done
 fi
 
+initialize_install
+zsh_components=()
+[[ "${install_zshrc}" != true ]] || zsh_components+=(zsh)
+[[ "${install_zprofile}" != true ]] || zsh_components+=(zprofile)
+[[ "${install_p10k}" != true ]] || zsh_components+=(p10k)
+install_component_dependencies "${zsh_components[@]}"
+
 if [[ "${install_zshrc}" == true ]]; then
   require_source "${component_root}/zshrc"
-  install_brew_packages "${brew_packages[@]}"
   install_git_dependencies "${git_dependencies[@]}"
   install_link "${component_root}/zshrc" "${DOTFILES_HOME}/.zshrc" ".zshrc"
 fi
@@ -84,7 +81,7 @@ install_powerlevel10k() {
     return
   fi
 
-  if command -v brew >/dev/null 2>&1; then
+  if [[ "${DOTFILES_PLATFORM}" == macos ]] && command -v brew >/dev/null 2>&1; then
     brew_prefix="$(brew --prefix)"
     brew_theme="${brew_prefix}/share/powerlevel10k/powerlevel10k.zsh-theme"
     if [[ -r "${brew_theme}" ]]; then

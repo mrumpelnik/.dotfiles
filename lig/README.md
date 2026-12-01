@@ -7,9 +7,10 @@ the selected suggestion and runs the resulting command, including in history
 search. With no popup, Enter runs the line as typed. Esc closes the popup so
 Enter can run the line without accepting a suggestion.
 
-Run `./lig/install.sh` from the dotfiles root to install the Homebrew dependency
-and symlink the config to `~/.config/lig/config.toml`. The root installer also
-includes this component. Existing configs are backed up under `old/`.
+Run `./lig/install.sh` or select Lig in the root checklist to symlink the config
+to `~/.config/lig/config.toml`. If Lig is missing, the installer uses its
+Homebrew tap on macOS or an upstream SHA-256-verified Linux release binary in
+`~/.local/bin`. Existing configs are backed up under `old/`.
 
 ## Git aliases
 

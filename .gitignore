@@ -1,5 +1,6 @@
 # Backups created by install.sh.
 /old/
+/.install.local.conf
 
 # Runtime and operating-system files.
 *.log

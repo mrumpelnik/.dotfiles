@@ -6,17 +6,8 @@ DOTFILES_ROOT="$(cd -- "${component_root}/.." && pwd)"
 # shellcheck source=../scripts/common.sh
 source "${DOTFILES_ROOT}/scripts/common.sh"
 
-# Pi's CLI and subagents package require Node.js/npm and tmux.
-brew_packages=(node tmux)
-
-pi_agent_dir="${PI_CODING_AGENT_DIR:-${DOTFILES_HOME}/.pi/agent}"
-
-# Pi expands a leading ~ in PI_CODING_AGENT_DIR; mirror that behavior here.
-if [[ "${pi_agent_dir}" == "~" ]]; then
-  pi_agent_dir="${DOTFILES_HOME}"
-elif [[ "${pi_agent_dir}" == "~/"* ]]; then
-  pi_agent_dir="${DOTFILES_HOME}/${pi_agent_dir:2}"
-fi
+source "${component_root}/paths.sh"
+initialize_install
 
 required_sources=(
   "${component_root}/settings.json"
@@ -51,49 +42,35 @@ install_subagents_config() {
   install_link "${component_root}/subagents-config.json" "${config_target}" "Pi subagents status config"
 }
 
-install_pi_cli() {
-  local brew_prefix
-
-  if ! command -v tmux >/dev/null 2>&1; then
-    install_brew_packages tmux
-  fi
-
-  if ! command -v npm >/dev/null 2>&1; then
-    if ! command -v brew >/dev/null 2>&1; then
-      printf 'Error: npm is required to install Pi; Homebrew is unavailable to install Node.\n' >&2
-      return 1
-    fi
-
-    printf '%s\n' 'Installing Node.js through Homebrew for Pi...'
-    install_brew_packages "${brew_packages[@]}"
-    brew_prefix="$(brew --prefix)"
-    export PATH="${brew_prefix}/bin:${PATH}"
-  fi
-
-  if ! command -v npm >/dev/null 2>&1; then
-    printf 'Error: npm is still unavailable after installing Node.js.\n' >&2
-    return 1
-  fi
-
-  if ! command -v node >/dev/null 2>&1 || ! node -e '
-    const [major, minor] = process.versions.node.split(".").map(Number);
-    process.exit(major > 22 || (major === 22 && minor >= 6) ? 0 : 1);
-  ' >/dev/null 2>&1; then
-    printf 'Error: Pi requires Node.js 22.6 or newer.\n' >&2
-    return 1
-  fi
-
-  if command -v pi >/dev/null 2>&1; then
-    printf '%s\n' 'Updating Pi and its packages to the newest releases...'
-    pi update --all
-  else
-    printf '%s\n' 'Installing the newest Pi release...'
-    npm install --global --ignore-scripts '@earendil-works/pi-coding-agent@latest'
-    printf '%s\n' 'Installing Pi packages...'
-    pi update --all
-  fi
+# Check the lowest existing parent for paths npm may need to create.
+prefix_writable() {
+  local path="$1"
+  while [[ ! -e "${path}" && ! -L "${path}" && "${path}" != / ]]; do
+    path="$(dirname -- "${path}")"
+  done
+  [[ -d "${path}" && -w "${path}" ]]
 }
 
+install_pi_cli() {
+  local prefix
+  if ! command -v pi >/dev/null 2>&1; then
+    prefix="$(npm prefix --global)"
+    if [[ ":${PATH}:" != *":${prefix}/bin:"* ]] ||
+      ! prefix_writable "${prefix}/lib/node_modules" || ! prefix_writable "${prefix}/bin"; then
+      prefix="${DOTFILES_HOME}/.local"
+    fi
+    printf 'Installing the newest Pi release at %s...\n' "${prefix}"
+    # Keep npm configuration intact; select this prefix for this command only.
+    npm install --global --prefix "${prefix}" --ignore-scripts '@earendil-works/pi-coding-agent@latest'
+    hash -r
+  fi
+
+  printf '%s\n' 'Updating Pi and its packages to the newest releases...'
+  pi update --all
+}
+
+show_install_notes pi
+install_component_dependencies pi
 install_pi_resources
 install_pi_cli
 # A first-time package install may create the package after the update.

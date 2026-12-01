@@ -8,7 +8,8 @@ usage() {
   cat <<'EOF'
 Usage: update.sh [--clean]
 
-Update Neovim, Vim, fzf-tab, Powerlevel10k, and Pi.
+Update installed Neovim, Vim, fzf-tab, Powerlevel10k, and Pi resources.
+Components not installed from this checkout are skipped.
 
 By default, dirty Git checkouts are preserved and skipped. With --clean,
 managed plugin checkouts are cleaned or reinstalled before they are updated.
@@ -49,9 +50,7 @@ run_component_update() {
   fi
 }
 
-# Only components with update behavior need an update script. Components such
-# as home, tmux, workmux, and Ghostty are installed by their own scripts but
-# have nothing to update.
+# Each updater checks its live managed links, not the next-install checklist.
 run_component_update pi
 run_component_update nvim
 run_component_update vim

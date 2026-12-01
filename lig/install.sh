@@ -6,13 +6,11 @@ DOTFILES_ROOT="$(cd -- "${component_root}/.." && pwd)"
 # shellcheck source=../scripts/common.sh
 source "${DOTFILES_ROOT}/scripts/common.sh"
 
-brew_packages=(
-  kevengoncalves/tap/lig
-)
+initialize_install
 
 require_source "${component_root}/config.toml"
 require_source "${component_root}/specs/git.json"
-install_brew_packages "${brew_packages[@]}"
+install_component_dependencies lig
 mkdir -p "${DOTFILES_HOME}/.config/lig/specs"
 install_link "${component_root}/config.toml" "${DOTFILES_HOME}/.config/lig/config.toml" "lig config"
 install_link "${component_root}/specs/git.json" "${DOTFILES_HOME}/.config/lig/specs/git.json" "lig git spec"

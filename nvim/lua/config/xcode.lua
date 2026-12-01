@@ -1,7 +1,7 @@
 -- Dotfiles-specific Xcode MCP setup.
 --
--- The reusable implementation lives in the local xcode-mcp.nvim checkout. This
--- module keeps machine-specific choices, keymaps, and policy in the dotfiles.
+-- The reusable implementation lives in the lazy-managed xcode-mcp.nvim plugin.
+-- This module keeps machine-specific choices, keymaps, and policy in the dotfiles.
 local M = {}
 
 local function absolute_path(path)

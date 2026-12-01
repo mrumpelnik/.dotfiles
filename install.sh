@@ -1,78 +1,185 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-dotfiles_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+DOTFILES_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "${DOTFILES_ROOT}/scripts/common.sh"
+source "${DOTFILES_ROOT}/scripts/git-identity.sh"
 
-# Dotfile components to install. Comment out a component to skip that
-# configuration group. zsh, zprofile, and p10k are managed by zsh/install.sh.
-dotfile_components=(
-  nvim      # ~/.config/nvim
-  zsh       # ~/.zshrc
-  zprofile  # ~/.zprofile
-  p10k      # ~/.p10k.zsh and the Powerlevel10k checkout
-  home      # ~/.aliases, ~/.inputrc, ~/.gitconfig, ~/.gitignore_global
-  vim       # ~/.vimrc and native Vim plugins
-  tmux      # ~/.tmux.conf and ~/.config/tmux companion files
-  workmux   # ~/.config/workmux/config.yaml
-  lig       # ~/.config/lig/config.toml
-  ghostty   # Ghostty terminal configuration
-  pi        # ~/.pi global Pi configuration and packages
-)
+components=(nvim zsh zprofile p10k home vim tmux workmux lig ghostty pi)
+selected=()
+local_config="${DOTFILES_ROOT}/.install.local.conf"
+config=
+dry_run=false
+yes=false
+interactive=false
 
-component_enabled() {
+usage() {
+  printf '%s\n' 'Usage: ./install.sh [--config FILE] [--yes] [--dry-run]' \
+    'Use the numbered checklist, or select components with a plain-text config.' \
+    '--yes needs an explicit or saved config to apply; --dry-run changes nothing.'
+}
+
+usage_error() {
+  printf 'Error: %s\n' "$1" >&2
+  usage >&2
+  exit 2
+}
+
+while (( $# > 0 )); do
+  case "$1" in
+    --config)
+      [[ $# -ge 2 && -n "$2" && "$2" != --* && -z "${config}" ]] || usage_error '--config needs one file path.'
+      config="$2"
+      shift
+      ;;
+    --yes) yes=true ;;
+    --dry-run) dry_run=true ;;
+    --help|-h) usage; exit 0 ;;
+    *) usage_error "unknown option: $1" ;;
+  esac
+  shift
+done
+
+initialize_install
+if [[ -t 0 && -t 1 && -t 2 ]]; then interactive=true; fi
+if [[ "${dry_run}" == false && "${yes}" == false && "${interactive}" == false ]]; then
+  usage_error 'no terminal; use --config FILE --yes (or --dry-run).'
+fi
+
+is_selected() {
   local component
-
-  for component in "${dotfile_components[@]}"; do
-    if [[ "${component}" == "$1" ]]; then
-      return 0
-    fi
+  for component in ${selected[@]+"${selected[@]}"}; do
+    [[ "${component}" != "$1" ]] || return 0
   done
-
   return 1
 }
 
-run_component_install() {
-  local component="$1"
-  local script="${dotfiles_root}/${component}/install.sh"
-
-  if [[ ! -x "${script}" ]]; then
-    printf 'Error: install script not found or not executable: %s\n' "${script}" >&2
-    return 1
-  fi
-
-  "${script}"
+load_config() {
+  local line component recognized
+  [[ -f "$1" && -r "$1" ]] || usage_error "cannot read config: $1"
+  while IFS= read -r line || [[ -n "${line}" ]]; do
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [[ -n "${line}" && "${line}" != \#* ]] || continue
+    recognized=false
+    for component in "${components[@]}"; do
+      [[ "${component}" != "${line}" ]] || recognized=true
+    done
+    [[ "${recognized}" == true ]] || usage_error "invalid component in $1: ${line}"
+    ! is_selected "${line}" || usage_error "duplicate component in $1: ${line}"
+    selected+=("${line}")
+  done < "$1"
+  ((${#selected[@]} > 0)) || usage_error "no components in $1"
 }
 
-if component_enabled nvim; then
-  run_component_install nvim
+pick_components() {
+  local i mark input number answer invalid
+  local choices=()
+  printf 'Select configuration components (Workmux and Lig are optional):\n'
+  for ((i = 0; i < ${#components[@]}; i++)); do
+    mark=' '
+    if is_selected "${components[i]}"; then mark=x; fi
+    printf '  %2d. [%s] %s\n' "$((i + 1))" "${mark}" "${components[i]}"
+  done
+  while true; do
+    choices=()
+    read -r -p 'Enter numbers separated by spaces, Enter for defaults, or q to quit: ' input || exit 1
+    read -r -a choices <<< "${input}"
+    [[ -n "${choices[0]-}" ]] || return 0
+    [[ "${input}" != q ]] || exit 0
+    invalid=false
+    answer=' '
+    for number in "${choices[@]}"; do
+      if [[ ! "${number}" =~ ^[1-9][0-9]?$ || "${answer}" == *" ${number} "* ]] || (( number > ${#components[@]} )); then
+        invalid=true
+        break
+      fi
+      answer+="${number} "
+    done
+    if [[ "${invalid}" == true ]]; then
+      printf 'Enter unique numbers from 1 to %d.\n' "${#components[@]}" >&2
+      continue
+    fi
+    selected=()
+    for number in "${choices[@]}"; do
+      selected+=("${components[number - 1]}")
+    done
+    return 0
+  done
+}
+
+save_selection() (
+  local temporary
+  umask 077
+  temporary="$(mktemp "${local_config}.XXXXXXXX")"
+  trap 'rm -f -- "${temporary}"' EXIT
+  printf '%s\n' "${ordered[@]}" > "${temporary}"
+  mv -f -- "${temporary}" "${local_config}"
+  printf 'Saved selection to %s\n' "${local_config}"
+)
+
+if [[ -n "${config}" ]]; then
+  load_config "${config}"
+elif [[ -e "${local_config}" || -L "${local_config}" ]]; then
+  load_config "${local_config}"
+elif [[ "${yes}" == true && "${dry_run}" == false ]]; then
+  usage_error '--yes needs --config FILE or a saved .install.local.conf.'
+else
+  for component in "${components[@]}"; do
+    case "${component}" in workmux|lig) ;; *) selected+=("${component}") ;; esac
+  done
 fi
+
+use_picker=false
+if [[ "${interactive}" == true && "${yes}" == false && "${dry_run}" == false && -z "${config}" ]]; then
+  use_picker=true
+  pick_components
+fi
+
+ordered=()
+for component in "${components[@]}"; do
+  if is_selected "${component}"; then ordered+=("${component}"); fi
+done
+printf 'Platform: %s\n\nConfiguration components:\n' "${DOTFILES_PLATFORM}"
+printf '  %s\n' "${ordered[@]}"
+show_dependencies "${ordered[@]}"
+show_install_notes "${ordered[@]}"
+
+if [[ "${dry_run}" == true ]]; then
+  printf '\nDry run: no files or packages changed.\n'
+  exit 0
+fi
+
+if [[ "${yes}" == false ]]; then
+  read -r -p 'Apply this plan? [y/N] ' reply
+  [[ "${reply}" == [yY] || "${reply}" == [yY][eE][sS] ]] || exit 0
+fi
+
+export DOTFILES_INSTALL_YES="${yes}"
+if [[ "${yes}" == true ]]; then export GIT_TERMINAL_PROMPT=0; fi
+# Existing Git identity must be read before the home component replaces ~/.gitconfig.
+if is_selected home; then collect_git_identity; fi
+install_component_dependencies "${ordered[@]}"
 
 zsh_components=()
-component_enabled zsh && zsh_components+=(zsh)
-component_enabled zprofile && zsh_components+=(zprofile)
-component_enabled p10k && zsh_components+=(p10k)
-if (( ${#zsh_components[@]} > 0 )); then
-  "${dotfiles_root}/zsh/install.sh" "${zsh_components[@]}"
-fi
+for component in zsh zprofile p10k; do
+  if is_selected "${component}"; then zsh_components+=("${component}"); fi
+done
+for component in "${ordered[@]}"; do
+  case "${component}" in
+    zsh|zprofile|p10k)
+      if [[ -n "${zsh_components[0]-}" ]]; then
+        "${DOTFILES_ROOT}/zsh/install.sh" "${zsh_components[@]}"
+        zsh_components=()
+      fi
+      ;;
+    *) "${DOTFILES_ROOT}/${component}/install.sh" ;;
+  esac
+done
 
-if component_enabled home; then
-  run_component_install home
-fi
-if component_enabled vim; then
-  run_component_install vim
-fi
-if component_enabled tmux; then
-  run_component_install tmux
-fi
-if component_enabled workmux; then
-  run_component_install workmux
-fi
-if component_enabled lig; then
-  run_component_install lig
-fi
-if component_enabled ghostty; then
-  run_component_install ghostty
-fi
-if component_enabled pi; then
-  run_component_install pi
+if [[ "${use_picker}" == true ]]; then
+  if read -r -p 'Save these as defaults for next time? [y/N] ' reply &&
+    [[ "${reply}" == [yY] || "${reply}" == [yY][eE][sS] ]]; then
+    save_selection
+  fi
 fi

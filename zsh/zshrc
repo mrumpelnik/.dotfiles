@@ -1,7 +1,17 @@
+# Make user-local tools available before optional shell integrations.
+[[ $OSTYPE != darwin* || ! -d "$HOME/Library/Python/3.9/bin" ]] || path+=("$HOME/Library/Python/3.9/bin")
+for path_entry in "$HOME/.local/bin" "$HOME/.bun/bin"; do
+  [[ ":$PATH:" == *":$path_entry:"* ]] || path+=("$path_entry")
+done
+unset path_entry
+
 # >>> lig pre >>>
-eval "$("/opt/homebrew/opt/lig/bin/lig" init zsh pre)"
+if command -v lig >/dev/null 2>&1 && lig_init="$(lig init zsh pre)"; then
+  eval "$lig_init"
+fi
+unset lig_init
 # <<< lig pre <<<
-if command -v brew >/dev/null 2>&1; then
+if [[ $OSTYPE == darwin* ]] && command -v brew >/dev/null 2>&1; then
   fpath=("$(brew --prefix)/share/zsh/site-functions" $fpath)
 fi
 
@@ -29,10 +39,6 @@ unset fzf_tab_plugin
 
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls -1 --color=always $realpath'
-
-for path_entry in "$HOME/Library/Python/3.9/bin" "$HOME/.local/bin" "$HOME/.bun/bin"; do
-  [[ -d "$path_entry" ]] && path+="$path_entry"
-done
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
@@ -80,5 +86,8 @@ tmux-project() {
   "$HOME/.config/tmux/tmux-project.sh" "$@"
 }
 # >>> lig post >>>
-eval "$("/opt/homebrew/opt/lig/bin/lig" init zsh post)"
+if command -v lig >/dev/null 2>&1 && lig_init="$(lig init zsh post)"; then
+  eval "$lig_init"
+fi
+unset lig_init
 # <<< lig post <<<

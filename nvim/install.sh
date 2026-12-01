@@ -6,18 +6,10 @@ DOTFILES_ROOT="$(cd -- "${component_root}/.." && pwd)"
 # shellcheck source=../scripts/common.sh
 source "${DOTFILES_ROOT}/scripts/common.sh"
 
-# External tools used by the Neovim configuration and its project workflows.
-brew_packages=(
-  xcode-build-server
-  ripgrep
-  jq
-  clang-format
-  imagemagick
-  swiftlint
-  fd
-)
+initialize_install
 
 require_source "${component_root}"
-install_brew_packages "${brew_packages[@]}"
-mkdir -p "${DOTFILES_HOME}/.config"
-install_link "${component_root}" "${DOTFILES_HOME}/.config/nvim" "nvim"
+install_component_dependencies nvim
+config_home="${XDG_CONFIG_HOME:-${DOTFILES_HOME}/.config}"
+mkdir -p "${config_home}"
+install_link "${component_root}" "${config_home}/nvim" "nvim"

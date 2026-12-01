@@ -364,7 +364,7 @@ case "$selection" in
 esac
 
 if [ -n "$link" ]; then
-    if open "$link"; then
+    if "$script_dir/tmux-desktop.sh" open "$link"; then
         tmux display-message "Opened: $link"
     else
         tmux display-message "Could not open: $link"

@@ -8,7 +8,7 @@ update the small native adapters:
 - Neovim: `nvim/lua/plugins/theme.lua` and `nvim/init.lua` (Zenwritten)
 - tmux: `tmux/tmux.conf` (tmux 3.8 semantic palette) and
   `tmux/tmux-dark.conf` / `tmux/tmux-light.conf` (Zenwritten styles)
-- Ghostty: `ghostty/config.ghostty` (Zenwritten's built-in themes; add
+- Ghostty: `ghostty/shared.ghostty` (Zenwritten's built-in themes; add
   Ghostty-native files under `ghostty/themes/` only if the built-in palette no
   longer matches)
 - Pi: `pi/settings.json` and `pi/themes/` (`zenwritten-light/zenwritten-dark`)

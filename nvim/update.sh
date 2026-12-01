@@ -6,6 +6,7 @@ DOTFILES_ROOT="$(cd -- "${component_root}/.." && pwd)"
 # shellcheck source=../scripts/common.sh
 source "${DOTFILES_ROOT}/scripts/common.sh"
 
+nvim_config="${XDG_CONFIG_HOME:-${DOTFILES_HOME}/.config}/nvim"
 nvim_plugin_root="${XDG_DATA_HOME:-${DOTFILES_HOME}/.local/share}/nvim/lazy"
 clean_requested=false
 
@@ -52,7 +53,7 @@ clean_neovim_plugins() {
   shopt -u nullglob
 
   for plugin_path in "${plugin_paths[@]}"; do
-    if ! git -C "${plugin_path}" rev-parse --git-dir >/dev/null 2>&1; then
+    if [[ ! -e "${plugin_path}/.git" ]] || ! git -C "${plugin_path}" rev-parse --git-dir >/dev/null 2>&1; then
       continue
     fi
 
@@ -77,7 +78,7 @@ ignore_generated_neovim_files() {
   shopt -u nullglob
 
   for plugin_path in "${plugin_paths[@]}"; do
-    if [[ ! -f "${plugin_path}/doc/tags" ]]; then
+    if [[ ! -f "${plugin_path}/doc/tags" || ! -e "${plugin_path}/.git" ]]; then
       continue
     fi
 
@@ -103,8 +104,17 @@ ignore_generated_neovim_files() {
   done
 }
 
-if ! command -v nvim >/dev/null 2>&1; then
-  printf '%s\n' 'Skipping Neovim plugins: nvim is not installed' >&2
+initialize_install
+if [[ "${NVIM_APPNAME:-nvim}" != nvim ]] || ! is_managed_link "${component_root}" "${nvim_config}"; then
+  printf '%s\n' 'Skipping Neovim plugins: managed nvim config is not active' >&2
+  exit 0
+fi
+if ! dependency_ready nvim; then
+  printf '%s\n' 'Skipping Neovim plugins: Neovim >= 0.11.3 is required' >&2
+  exit 0
+fi
+if [[ ! -d "${nvim_plugin_root}/lazy.nvim" ]]; then
+  printf '%s\n' 'Skipping Neovim plugins: start Neovim once to install lazy.nvim' >&2
   exit 0
 fi
 

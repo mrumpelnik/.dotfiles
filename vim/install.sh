@@ -6,11 +6,7 @@ DOTFILES_ROOT="$(cd -- "${component_root}/.." && pwd)"
 # shellcheck source=../scripts/common.sh
 source "${DOTFILES_ROOT}/scripts/common.sh"
 
-# External commands referenced by vimrc.
-brew_packages=(
-  fzf
-  jq
-)
+initialize_install
 
 vim_plugin_root="${DOTFILES_HOME}/.vim/pack/plugins/start"
 lock_file="${component_root}/plugins.lock"
@@ -24,7 +20,7 @@ if [[ ! -f "${lock_file}" ]]; then
   exit 1
 fi
 
-install_brew_packages "${brew_packages[@]}"
+install_component_dependencies vim
 
 install_link "${component_root}/vimrc" "${DOTFILES_HOME}/.vimrc" ".vimrc"
 

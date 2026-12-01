@@ -39,8 +39,14 @@ case "${1:-}" in
     ;;
 esac
 
-printf '%s\n' 'Updating fzf-tab...'
-update_git_checkout 'fzf-tab' "${fzf_tab_dir}" "${clean_requested}"
+if is_managed_link "${component_root}/zshrc" "${DOTFILES_HOME}/.zshrc"; then
+  update_git_checkout 'fzf-tab' "${fzf_tab_dir}" "${clean_requested}"
+else
+  printf '%s\n' 'Skipping fzf-tab: managed zshrc is not installed'
+fi
 
-printf '%s\n' 'Updating Powerlevel10k...'
-update_git_checkout 'Powerlevel10k' "${p10k_dir}" "${clean_requested}"
+if is_managed_link "${component_root}/p10k.zsh" "${DOTFILES_HOME}/.p10k.zsh"; then
+  update_git_checkout 'Powerlevel10k' "${p10k_dir}" "${clean_requested}"
+else
+  printf '%s\n' 'Skipping Powerlevel10k: managed p10k config is not installed'
+fi

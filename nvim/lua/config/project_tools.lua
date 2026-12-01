@@ -76,6 +76,10 @@ local function notify_result(label, result)
 end
 
 local function run_project_format()
+  if vim.fn.executable("swift") ~= 1 then
+    vim.notify("Project formatting requires a Swift toolchain with swift format", vim.log.levels.WARN)
+    return
+  end
   local root = root_for_buffer(0)
   local paths = swift_source_paths(root)
   if #paths == 0 then
@@ -113,6 +117,10 @@ local function parse_diagnostics(output)
 end
 
 local function run_lint_commands(root, swift_format_args, swiftlint_args, on_done)
+  if vim.fn.executable("swift") ~= 1 or vim.fn.executable("swiftlint") ~= 1 then
+    vim.notify("Project linting requires swift format and swiftlint on PATH", vim.log.levels.WARN)
+    return
+  end
   local commands = {
     { "swift", "format", "lint", "--no-color-diagnostics", unpack(swift_format_args) },
     { "swiftlint", "lint", "--strict", "--quiet", "--config", ".swiftlint.yml", unpack(swiftlint_args) },

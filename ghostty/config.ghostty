@@ -1,63 +1,6 @@
-# Ghostty configuration
+# Ghostty configuration entry point for macOS.
+config-file = shared.ghostty
 
 # Hide the title bar while preserving the native rounded window frame.
 macos-titlebar-style = hidden
-
-# Start new windows maximized, else at 120 columns by 35 rows.
-maximize = true
-window-width = 120
-window-height = 35
 window-colorspace = display-p3
-
-# Commit Mono provides Nerd Font glyphs with a true monospaced character grid.
-font-family = CommitMono Nerd Font
-font-size = 13
-font-feature = -calt,-liga,-dlig
-
-# Zenwritten is currently loaded from Ghostty's built-in themes. Keep these names
-# aligned with the shared theme metadata in ../themes/theme.conf.
-# Switch automatically with the macOS system appearance.
-theme = light:Zenwritten Light,dark:Zenwritten Dark
-
-# A little breathing room around the terminal contents.
-window-padding-x = 5
-window-padding-y = 3
-window-padding-color = extend-always
-
-# Shell / tmux
-# Auto-attach to an existing tmux session on launch, or create a new one if none exists.
-command = zsh --login -c "if command -v tmux >/dev/null 2>&1; then tmux new-session -A -s Main; else zsh; fi"
-
-# Quality-of-life defaults.
-mouse-hide-while-typing = true
-scrollback-limit = 100000
-confirm-close-surface = true
-cursor-style = block
-cursor-style-blink = false
-
-# Keep Ghostty's native shell integration enabled.
-shell-integration = detect
-
-# With window chrome hidden, remap common tab/window controls to tmux:
-# Cmd+1-9: switch windows; Cmd+H/J/K/L: switch panes; Cmd+T: create a window;
-# Cmd+P: open the project switcher; Cmd+W: detach tmux and close the window.
-# Cmd+F: search backward from the bottom of the scrollback.
-# Cmd+M: toggle the focused tmux pane between zoomed and normal.
-keybind = super+digit_1=text:\x00\x31
-keybind = super+digit_2=text:\x00\x32
-keybind = super+digit_3=text:\x00\x33
-keybind = super+digit_4=text:\x00\x34
-keybind = super+digit_5=text:\x00\x35
-keybind = super+digit_6=text:\x00\x36
-keybind = super+digit_7=text:\x00\x37
-keybind = super+digit_8=text:\x00\x38
-keybind = super+digit_9=text:\x00\x39
-keybind = super+h=text:\x00h
-keybind = super+j=text:\x00j
-keybind = super+k=text:\x00k
-keybind = super+l=text:\x00l
-keybind = super+t=text:\x00c
-keybind = super+p=text:\x00\x14
-keybind = super+w=text:\x00d
-keybind = super+f=text:\x00\x5bG?
-keybind = super+m=text:\x00z

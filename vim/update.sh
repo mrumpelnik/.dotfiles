@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-printf '%s\n' 'Updating Vim plugins...'
-
 vim_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-user_home="${HOME:?HOME is not set}"
+DOTFILES_ROOT="$(cd -- "${vim_root}/.." && pwd)"
+source "${DOTFILES_ROOT}/scripts/common.sh"
 lock_file="${vim_root}/plugins.lock"
-plugin_root="${user_home}/.vim/pack/plugins/start"
-temporary_lock="${lock_file}.tmp.$$"
+plugin_root="${DOTFILES_HOME}/.vim/pack/plugins/start"
 clean_requested=false
 
 if (( $# > 1 )); then
@@ -35,7 +33,13 @@ if [[ ! -f "${lock_file}" ]]; then
   exit 1
 fi
 
-mkdir -p "${plugin_root}"
+if ! is_managed_link "${vim_root}/vimrc" "${DOTFILES_HOME}/.vimrc" || [[ ! -d "${plugin_root}" ]]; then
+  printf '%s\n' 'Skipping Vim plugins: managed Vim config or plugin directory is missing' >&2
+  exit 0
+fi
+
+printf '%s\n' 'Updating Vim plugins...'
+temporary_lock="$(mktemp "${lock_file}.XXXXXXXX")"
 trap 'rm -f "${temporary_lock}"' EXIT
 
 while IFS= read -r line; do
@@ -53,7 +57,7 @@ while IFS= read -r line; do
     continue
   fi
 
-  if ! git -C "${plugin_path}" rev-parse --git-dir >/dev/null 2>&1; then
+  if [[ ! -e "${plugin_path}/.git" ]] || ! git -C "${plugin_path}" rev-parse --git-dir >/dev/null 2>&1; then
     printf 'Skipping %s: existing directory is not a Git checkout\n' "${name}"
     printf '%s|%s|%s\n' "${name}" "${repository}" "${locked_commit}" >> "${temporary_lock}"
     continue
@@ -103,6 +107,9 @@ while IFS= read -r line; do
   printf '%s|%s|%s\n' "${name}" "${repository}" "${new_commit}" >> "${temporary_lock}"
 done < "${lock_file}"
 
-mv "${temporary_lock}" "${lock_file}"
-trap - EXIT
-printf 'Vim plugin lockfile updated: %s\n' "${lock_file}"
+if ! cmp -s "${temporary_lock}" "${lock_file}"; then
+  # Tracked lockfile is a regular, non-executable file.
+  chmod 644 "${temporary_lock}"
+  mv "${temporary_lock}" "${lock_file}"
+  printf 'Vim plugin lockfile updated: %s\n' "${lock_file}"
+fi

@@ -83,12 +83,12 @@ if g:os == "Darwin"
 		nnoremap <silent> "+p :let @"=substitute(system("pbpaste"), '<C-v><C-m>', '', 'g')<cr>p
 		nnoremap <silent> "*p :let @"=substitute(system("pbpaste"), '<C-v><C-m>', '', 'g')<cr>p
 elseif g:os == "Linux"
-	if "$XDG_SESSION_TYPE" == "wayland"
+	if (!empty($WAYLAND_DISPLAY) || $XDG_SESSION_TYPE == "wayland") && executable('wl-copy') && executable('wl-paste')
 		" Wayland clipboard stuff
 		xnoremap <silent> "+y y:call system("wl-copy", @")<cr>
 		nnoremap <silent> "+p :let @"=substitute(system("wl-paste --no-newline"), '<C-v><C-m>', '', 'g')<cr>p
 		nnoremap <silent> "*p :let @"=substitute(system("wl-paste --no-newline --primary"), '<C-v><C-m>', '', 'g')<cr>p
-	else
+	elseif !empty($DISPLAY) && executable('xclip')
 		" X11 clipboard stuff
 		xnoremap <silent> "+y y:call system("xclip -sel clip", @")<cr>
 		nnoremap <silent> "+p :let @"=substitute(system("xclip -o -sel clip"), '<C-v><C-m>', '', 'g')<cr>p
@@ -333,4 +333,10 @@ autocmd OptionSet background
       \ execute 'source' globpath(&rtp, 'autoload/lightline/colorscheme/zenwritten.vim')
       \ | call lightline#colorscheme() | call lightline#update()
 
-set rtp+=/opt/homebrew/opt/fzf
+" Fedora and Arch ship fzf.vim on Vim's system runtimepath.
+if g:os == 'Darwin' && executable('brew')
+	let s:fzf_path = trim(system('brew --prefix fzf'))
+	if v:shell_error == 0 && isdirectory(s:fzf_path . '/plugin')
+		execute 'set runtimepath+=' . fnameescape(s:fzf_path)
+	endif
+endif

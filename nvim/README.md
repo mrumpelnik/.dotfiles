@@ -123,7 +123,9 @@ references.
 
 ## Swift LSP and completion
 
-SourceKit-LSP is used for Swift language support and completion.
+SourceKit-LSP is used for Swift language support and completion. macOS uses
+`xcrun` with the configured Xcode toolchain. On Linux, install Swift separately
+if needed; the config enables Swift LSP only when `sourcekit-lsp` is on `PATH`.
 
 ### Normal mode
 
@@ -146,11 +148,12 @@ SourceKit-LSP is used for Swift language support and completion.
 ## Formatting and linting
 
 Conform formats supported buffers automatically when they are saved. It uses
-Apple's Swift 6 formatter for Swift, `clang-format` for C-family files, and
-`jq` for JSON. `nvim/install.sh` installs the required Homebrew tools used by
-this configuration: `xcode-build-server`, `ripgrep`, `jq`, `clang-format`,
-`imagemagick`, `swiftlint`, and `fd`. Apple's Swift formatter comes from
-Xcode.
+`swift format` for Swift when available, `clang-format` for C-family files,
+and `jq` for JSON. `nvim/install.sh` supplies missing tools for those general
+editor workflows, search, Git integration, clipboard, and CodeDiff. On
+macOS, it also installs missing `xcode-build-server` and `swiftlint`; Apple's
+Swift formatter comes from Xcode. On Linux neither a Swift toolchain nor
+SwiftLint is installed automatically.
 
 - `,mf` — format the current buffer manually
 - `,ml` / `:ProjectLintFile` — lint the current Swift file
@@ -193,8 +196,8 @@ and `a` / `i` to add or reply to comments.
 ## Xcode MCP
 
 The reusable [xcode-mcp.nvim](https://github.com/mrumpelnik/xcode-mcp.nvim)
-plugin is installed and updated by lazy.nvim from GitHub. The local checkout at
-`~/Developer/xcode-mcp.nvim` is for plugin development only and is not loaded by
+plugin is installed and updated by lazy.nvim from GitHub on macOS only. The
+local checkout at `~/Developer/xcode-mcp.nvim` is for development and is not loaded by
 this configuration. See the upstream README for its complete requirements,
 transport contract, API, and command reference.
 
