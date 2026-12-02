@@ -3,6 +3,7 @@
 component_dependencies() {
   case "$1" in
     nvim) printf '%s\n' git curl nvim rg jq clang-format imagemagick fd lazygit gh openmp clipboard ;;
+    nvim-web) printf '%s\n' node ;;
     zsh) printf '%s\n' git zsh fzf zoxide coreutils ;;
     zprofile) printf '%s\n' zsh ;;
     p10k) printf '%s\n' git zsh ;;

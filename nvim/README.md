@@ -121,21 +121,93 @@ This replaces the exact word once per file represented in quickfix. Prefer
 `,rn` for Swift classes, methods, and properties because it understands symbol
 references.
 
-## Swift LSP and completion
+## Optional web language support
+
+On a machine that needs web development tools, run the component installer:
+
+```sh
+./nvim/install.sh --web
+```
+
+This works on macOS and supported Linux distributions. It installs the normal
+Neovim dependencies plus Node.js (>= 22.19 with npm) and missing web servers:
+
+- TypeScript: `typescript-language-server` and TypeScript 5 (`tsserver`)
+- ESLint and JSON: `vscode-langservers-extracted`
+- GraphQL: `graphql-language-service-cli`
+- Dockerfile: `dockerfile-language-server-nodejs`
+- Docker Compose: `@microsoft/compose-language-service`
+
+New npm tools are installed under `~/.local`, without sudo or changing npm's
+configured prefix. Keep `~/.local/bin` on PATH when starting Neovim. Existing
+servers on PATH are reused. Rerunning `--web` installs missing tools; it does
+not update existing ones. The root installer and ordinary component installs
+never install these optional tools and do not remove them once installed.
+
+The shared config enables only servers available on PATH, and starts them only
+for relevant file types. No per-machine plugin selection is needed. TypeScript
+and ESLint report errors while editing. Dockerfile and Compose servers provide
+completion and diagnostics. JSON support includes `package.json` schema validation
+and completion (including dependency and script fields); downloading the package
+schema requires network access. No Docker engine or package manager is installed
+by these language-server packages.
+
+See [LSP and completion shortcuts](#lsp-and-completion-shortcuts) for shared
+keybindings. Use `:checkhealth vim.lsp` to inspect server setup.
+
+Compose files must have the `yaml.docker-compose` filetype, detected automatically
+for standard names such as `compose.yml` and `docker-compose.yaml`. For custom
+names, use `:setfiletype yaml.docker-compose` if no filetype is set, or
+`:set filetype=yaml.docker-compose` to override an existing YAML filetype.
+Dockerfile support uses the `dockerfile` filetype. JSON support applies to
+`json` and `jsonc` buffers.
+
+### Project requirements
+
+Language servers need access to the project's dependencies and configuration.
+
+- TypeScript uses the project's `tsconfig.json` and local TypeScript version
+  when available.
+- ESLint needs the project's local ESLint package, plugins, and configuration.
+  It does not automatically fix files on save.
+- GraphQL needs the project's `graphql` dependency and a GraphQL config. It
+  supports `.graphql` files and embedded operations in JS/TS, including JSX/TSX.
+
+For example, put `.graphqlrc.yml` at the project root (adjust paths):
+
+```yaml
+schema: ./schema.graphql
+documents:
+  - 'src/**/*.{graphql,ts,tsx,js,jsx}'
+```
+
+The schema may be a local SDL file or an endpoint supported by GraphQL Config.
+Editor diagnostics do not replace project-wide type checks and tests.
+
+## Swift language support
 
 SourceKit-LSP is used for Swift language support and completion. macOS uses
 `xcrun` with the configured Xcode toolchain. On Linux, install Swift separately
 if needed; the config enables Swift LSP only when `sourcekit-lsp` is on `PATH`.
 
+Swift-specific shortcut: `,ad` opens the symbol under the cursor in Apple
+Developer Documentation.
+
+## LSP and completion shortcuts
+
+These shortcuts apply to buffers with an attached language server. Available
+features depend on the server.
+
 ### Normal mode
 
 - `K` — show LSP hover information
-- `,ad` — open the symbol under the cursor in Apple Developer Documentation
 - `gd` — find definitions with the Snacks picker
 - `gr` — find references with the Snacks picker
 - `,d` — show diagnostics for the current line
 - `,ca` — code actions
 - `,rn` — rename symbol
+- `,fd` — show workspace diagnostics
+- `,fD` — show current-buffer diagnostics
 
 ### Insert mode completion
 

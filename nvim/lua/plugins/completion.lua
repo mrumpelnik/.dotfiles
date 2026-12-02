@@ -55,9 +55,72 @@ return {
   },
   {
     "neovim/nvim-lspconfig",
-    event = { "BufReadPre *.swift", "BufNewFile *.swift" },
+    init = function()
+      vim.filetype.add({
+        filename = {
+          ["compose.yml"] = "yaml.docker-compose",
+          ["compose.yaml"] = "yaml.docker-compose",
+          ["docker-compose.yml"] = "yaml.docker-compose",
+          ["docker-compose.yaml"] = "yaml.docker-compose",
+        },
+        pattern = {
+          ["compose%..+%.ya?ml"] = "yaml.docker-compose",
+          ["docker%-compose%..+%.ya?ml"] = "yaml.docker-compose",
+        },
+      })
+    end,
+    ft = {
+      "swift", "javascript", "javascriptreact", "typescript", "typescriptreact", "graphql",
+      "dockerfile", "yaml.docker-compose", "json", "jsonc",
+    },
     dependencies = { "hrsh7th/cmp-nvim-lsp" },
     config = function()
+      local capabilities = require("cmp_nvim_lsp").default_capabilities()
+      vim.api.nvim_create_autocmd("LspAttach", {
+        group = vim.api.nvim_create_augroup("user_lsp_keymaps", { clear = true }),
+        callback = function(event)
+          local buffer_opts = { buffer = event.buf, silent = true, noremap = true }
+          vim.keymap.set("n", "K", vim.lsp.buf.hover, vim.tbl_extend("force", buffer_opts, { desc = "LSP hover" }))
+          vim.keymap.set("n", "gd", function() Snacks.picker.lsp_definitions() end, vim.tbl_extend("force", buffer_opts, { desc = "LSP definitions" }))
+          vim.keymap.set("n", "gr", function() Snacks.picker.lsp_references() end, vim.tbl_extend("force", buffer_opts, { desc = "LSP references" }))
+          vim.keymap.set("n", "<leader>d", vim.diagnostic.open_float, vim.tbl_extend("force", buffer_opts, { desc = "Show diagnostics" }))
+          vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, vim.tbl_extend("force", buffer_opts, { desc = "LSP code actions" }))
+          vim.keymap.set("n", "<leader>rn", vim.lsp.buf.rename, vim.tbl_extend("force", buffer_opts, { desc = "LSP rename" }))
+        end,
+      })
+
+      local web_servers = {
+        ts_ls = "typescript-language-server",
+        eslint = "vscode-eslint-language-server",
+        graphql = "graphql-lsp",
+        dockerls = "docker-langserver",
+        docker_compose_language_service = "docker-compose-langserver",
+        jsonls = "vscode-json-language-server",
+      }
+      for server, executable in pairs(web_servers) do
+        if vim.fn.executable(executable) == 1 then
+          local config = { capabilities = capabilities }
+          if server == "graphql" then
+            -- Include gql-tagged operations in plain JS/TS, not just JSX/TSX.
+            config.filetypes = { "graphql", "javascript", "javascriptreact", "typescript", "typescriptreact" }
+          elseif server == "jsonls" then
+            config.settings = {
+              json = {
+                validate = { enable = true },
+                schemas = {
+                  {
+                    fileMatch = { "package.json" },
+                    url = "https://json.schemastore.org/package.json",
+                  },
+                },
+              },
+            }
+          end
+          vim.lsp.config(server, config)
+          vim.lsp.enable(server)
+        end
+      end
+
       local cmd, developer_dir
       if vim.fn.has("mac") == 1 then
         -- SourceKit-LSP must use the same Xcode toolchain as the build server.
@@ -75,7 +138,6 @@ return {
         return
       end
 
-      local capabilities = require("cmp_nvim_lsp").default_capabilities()
       local swift_docs = require("config.swift_docs")
       vim.lsp.config("sourcekit", {
         cmd = cmd,
@@ -89,13 +151,7 @@ return {
           end
         end,
         on_attach = function(_, bufnr)
-          local buffer_opts = { buffer = bufnr, silent = true, noremap = true }
           swift_docs.attach(bufnr)
-          vim.keymap.set("n", "gd", function() Snacks.picker.lsp_definitions() end, vim.tbl_extend("force", buffer_opts, { desc = "LSP definitions" }))
-          vim.keymap.set("n", "gr", function() Snacks.picker.lsp_references() end, vim.tbl_extend("force", buffer_opts, { desc = "LSP references" }))
-          vim.keymap.set("n", "<leader>d", vim.diagnostic.open_float, vim.tbl_extend("force", buffer_opts, { desc = "Show diagnostics" }))
-          vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, vim.tbl_extend("force", buffer_opts, { desc = "LSP code actions" }))
-          vim.keymap.set("n", "<leader>rn", vim.lsp.buf.rename, vim.tbl_extend("force", buffer_opts, { desc = "LSP rename" }))
         end,
       })
       vim.lsp.enable("sourcekit")
