@@ -8,7 +8,7 @@ trap 'rm -rf -- "${tmp}"' EXIT
 repo="${tmp}/dotfiles"
 mock="${tmp}/bin"
 mkdir -p "${repo}" "${mock}" "${tmp}/home"
-for path in install.sh update.sh scripts home ghostty nvim zsh tmux vim lig workmux pi; do
+for path in install.sh update.sh scripts home ghostty wezterm nvim zsh tmux vim lig workmux pi; do
   cp -R "${root}/${path}" "${repo}/"
 done
 
@@ -161,7 +161,29 @@ assert_has "${plan}" 'symlink is already correct'
 [[ ! -e "${repo}/old" ]] || fail 'an idempotent run created a backup'
 assert_clean_home
 
+# WezTerm is config-only on Linux and macOS, with backup and idempotency.
+printf 'wezterm\n' > "${config}"
+"${repo}/install.sh" --config "${config}" --dry-run > "${plan}"
+assert_has "${plan}" 'wezterm'
+[[ ! -e "${XDG_CONFIG_HOME}/wezterm" ]] || fail 'WezTerm dry run wrote config'
+mkdir -p "${XDG_CONFIG_HOME}/wezterm"
+printf 'existing config\n' > "${XDG_CONFIG_HOME}/wezterm/wezterm.lua"
+"${repo}/install.sh" --config "${config}" --yes > "${plan}"
+[[ "$(readlink "${XDG_CONFIG_HOME}/wezterm/wezterm.lua")" == "${repo}/wezterm/wezterm.lua" ]]
+assert_has "${plan}" 'Moving it to'
+grep -Fl 'existing config' "${repo}/old/"* >/dev/null
+rm -rf "${repo}/old"
+"${repo}/wezterm/install.sh" > "${plan}"
+assert_has "${plan}" 'symlink is already correct'
+[[ ! -e "${repo}/old" ]] || fail 'WezTerm idempotent run created a backup'
 MOCK_OS=Darwin
+XDG_CONFIG_HOME="${tmp}/mac-config" "${repo}/install.sh" --config "${config}" --yes > "${plan}"
+[[ "$(readlink "${tmp}/mac-config/wezterm/wezterm.lua")" == "${repo}/wezterm/wezterm.lua" ]]
+# The default location is shared across macOS and Linux.
+(env -u XDG_CONFIG_HOME "${repo}/wezterm/install.sh") > "${plan}"
+[[ "$(readlink "${HOME}/.config/wezterm/wezterm.lua")" == "${repo}/wezterm/wezterm.lua" ]]
+rm -rf "${HOME}/.config"
+assert_clean_home
 printf 'ghostty\nhome\n' > "${config}"
 expect_failure "${repo}/install.sh" --config "${config}" --yes > "${plan}" 2>&1
 assert_has "${plan}" 'DOTFILES_GIT_NAME'

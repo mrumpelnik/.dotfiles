@@ -20,10 +20,12 @@ show_install_notes() {
   local component
   for component in "$@"; do
     case "${component}" in
-      ghostty)
-        if ! command -v ghostty >/dev/null 2>&1 &&
-          { [[ "${DOTFILES_PLATFORM}" != macos ]] || [[ ! -d /Applications/Ghostty.app && ! -d "${HOME}/Applications/Ghostty.app" ]]; }; then
-          printf '%s\n' 'Note: Ghostty app not detected; only its configuration will be installed.'
+      ghostty|wezterm)
+        local app
+        case "${component}" in ghostty) app=Ghostty ;; wezterm) app=WezTerm ;; esac
+        if ! command -v "${component}" >/dev/null 2>&1 &&
+          { [[ "${DOTFILES_PLATFORM}" != macos ]] || [[ ! -d "/Applications/${app}.app" && ! -d "${HOME}/Applications/${app}.app" ]]; }; then
+          printf 'Note: %s app not detected; only its configuration will be installed.\n' "${app}"
         fi
         if command -v fc-list >/dev/null 2>&1; then
           if ! fc-list : family | grep -i -Fx 'CommitMono Nerd Font' >/dev/null; then

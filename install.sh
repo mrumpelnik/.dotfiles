@@ -5,7 +5,7 @@ DOTFILES_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "${DOTFILES_ROOT}/scripts/common.sh"
 source "${DOTFILES_ROOT}/scripts/git-identity.sh"
 
-components=(nvim zsh zprofile p10k home vim tmux workmux lig ghostty pi)
+components=(nvim zsh zprofile p10k home vim tmux workmux lig ghostty pi wezterm)
 selected=()
 local_config="${DOTFILES_ROOT}/.install.local.conf"
 config=
