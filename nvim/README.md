@@ -132,7 +132,7 @@ On a machine that needs web development tools, run the component installer:
 This works on macOS and supported Linux distributions. It installs the normal
 Neovim dependencies plus Node.js (>= 22.19 with npm) and missing web servers:
 
-- TypeScript: `typescript-language-server` and TypeScript 5 (`tsserver`)
+- TypeScript: `typescript-language-server@5.3.0` and a managed TypeScript 5.x SDK
 - ESLint and JSON: `vscode-langservers-extracted`
 - GraphQL: `graphql-language-service-cli`
 - Dockerfile: `dockerfile-language-server-nodejs`
@@ -140,9 +140,14 @@ Neovim dependencies plus Node.js (>= 22.19 with npm) and missing web servers:
 
 New npm tools are installed under `~/.local`, without sudo or changing npm's
 configured prefix. Keep `~/.local/bin` on PATH when starting Neovim. Existing
-servers on PATH are reused. Rerunning `--web` installs missing tools; it does
-not update existing ones. The root installer and ordinary component installs
-never install these optional tools and do not remove them once installed.
+non-TypeScript servers on PATH are reused. TypeScript is explicitly managed:
+`--web` checks the installed SDK version and server version, repairing missing
+or incompatible installations even if another `tsserver` exists on PATH.
+Repeated installs reuse compatible versions. The language server is pinned to
+5.3.0, which supports TypeScript 5 and the workspace-first fallback mechanism.
+The Neovim update workflow also checks an existing managed web installation;
+it never uses an unbounded npm update for TypeScript. Ordinary installs do not
+add optional web tooling or remove it once installed.
 
 The shared config enables only servers available on PATH, and starts them only
 for relevant file types. No per-machine plugin selection is needed. TypeScript
@@ -166,8 +171,10 @@ Dockerfile support uses the `dockerfile` filetype. JSON support applies to
 
 Language servers need access to the project's dependencies and configuration.
 
-- TypeScript uses the project's `tsconfig.json` and local TypeScript version
-  when available.
+- TypeScript uses the project's `tsconfig.json` and local TypeScript SDK when
+  available, including TypeScript 6 or newer. Without a workspace SDK it uses
+  the managed host TypeScript 5.x SDK. The host fallback does not require
+  installing the project's dependencies on the host.
 - ESLint needs the project's local ESLint package, plugins, and configuration.
   It does not automatically fix files on save.
 - GraphQL needs the project's `graphql` dependency and a GraphQL config. It
@@ -183,6 +190,44 @@ documents:
 
 The schema may be a local SDL file or an endpoint supported by GraphQL Config.
 Editor diagnostics do not replace project-wide type checks and tests.
+
+### Inspect the active TypeScript version
+
+Run `:TSVersion` in a JS/TS buffer to see the actual compiler version and source
+reported by that buffer's `ts_ls` client, plus its workspace root. The SDK path
+is captured from the server's startup log when available; otherwise it is shown
+as not reported. The command handles inactive clients and pending initialization.
+Each client retains its own version, so separate projects can use different SDKs.
+Restart the client (or Neovim) after changing an installed SDK.
+
+The supported `initializationOptions.tsserver.fallbackPath` is set dynamically
+from the managed installation under the current user's home. It is deliberately
+not `tsserver.path`, which would override workspace TypeScript. Upstream checks
+workspace SDKs before this fallback and labels the fallback `user-setting` in
+`$/typescriptVersion` (not `bundled`). Version and source come from that
+notification, not `tsc --version`. See the verified
+[5.3.0 resolver](https://github.com/typescript-language-server/typescript-language-server/blob/v5.3.0/src/lsp-server.ts)
+and [current upstream implementation](https://github.com/typescript-language-server/typescript-language-server/blob/master/src/lsp-server.ts).
+
+For Docker-based projects with no host `node_modules`, the host TypeScript 5
+fallback can avoid compiler-version-related resolution changes. It cannot see
+external dependencies installed only inside Docker. Missing external package
+diagnostics may remain and are not suppressed; Docker LSP execution and path
+mapping are not part of this setup. TypeScript 6's module-resolution changes
+have not been confirmed as the cause of any particular project's diagnostics.
+
+Focused checks (from the repository root):
+
+```sh
+bash tests/installer.sh
+nvim --headless -u NONE -i NONE -l tests/nvim-typescript.lua
+nvim --headless -u NONE -i NONE -l tests/nvim-platform.lua
+python3 tests/typescript-lsp.py
+```
+
+The last check uses npm/network access to install disposable test SDKs and the
+pinned server; it verifies real workspace TypeScript 5/6 selection and the
+no-`node_modules` fallback via the LSP notification.
 
 ## Swift language support
 

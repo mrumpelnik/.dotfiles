@@ -56,6 +56,7 @@ return {
   {
     "neovim/nvim-lspconfig",
     init = function()
+      require("config.typescript").setup()
       vim.filetype.add({
         filename = {
           ["compose.yml"] = "yaml.docker-compose",
@@ -98,8 +99,9 @@ return {
         jsonls = "vscode-json-language-server",
       }
       for server, executable in pairs(web_servers) do
-        if vim.fn.executable(executable) == 1 then
-          local config = { capabilities = capabilities }
+        local config = server == "ts_ls" and require("config.typescript").config() or {}
+        if vim.fn.executable(config.cmd and config.cmd[1] or executable) == 1 then
+          config.capabilities = capabilities
           if server == "graphql" then
             -- Include gql-tagged operations in plain JS/TS, not just JSX/TSX.
             config.filetypes = { "graphql", "javascript", "javascriptreact", "typescript", "typescriptreact" }

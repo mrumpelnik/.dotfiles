@@ -30,7 +30,10 @@ cat > "${mock}/package-manager" <<'EOF'
 printf '%s %s\n' "${0##*/}" "$*" >> "$MOCK_LOG"
 case "${0##*/}" in
   sudo) [[ "$1" != -n ]] || shift; exec "$@" ;;
-  brew) [[ "${1:-}" != --prefix ]] || exit 1 ;;
+  brew) if [[ "${1:-}" == --prefix ]]; then
+    [[ "${2:-}" == libomp && -n "${MOCK_LIBOMP:-}" ]] || exit 1
+    printf '%s\n' "$MOCK_LIBOMP"
+  fi ;;
 esac
 EOF
 cat > "${mock}/mock-action" <<'EOF'
@@ -38,6 +41,10 @@ cat > "${mock}/mock-action" <<'EOF'
 printf '%s %s\n' "${0##*/}" "$*" >> "$MOCK_LOG"
 case "${0##*/}:${1:-}" in
   node:--version) echo "${MOCK_NODE:-v22.19.0}" ;;
+  node:-p)
+    # Read the version from the fixture path, not from the package installed on the host.
+    [[ "$#" == 3 && "$3" == "$HOME/.local/lib/node_modules/"*/package.json ]] || exit 2
+    awk -F '"' '$2 == "version" {print $4}' "$3" ;;
   tmux:-V) echo "tmux ${MOCK_TMUX:-3.8}" ;;
   nvim:--version) echo 'NVIM v0.11.3' ;;
   gdbus:call) echo "${MOCK_PORTAL:-(<uint32 0>,)}" ;;
@@ -49,8 +56,32 @@ case "${0##*/}:${1:-}" in
   pi:update) ;;
   npm:prefix) echo "$MOCK_NPM_PREFIX" ;;
   npm:install)
-    [[ "$2" == --global && "$3" == --prefix && "$4" == "$HOME/.local" ]] || exit 2
-    mkdir -p "$4/bin"; ln -s "$MOCK_BIN/mock-action" "$4/bin/pi" ;;
+    [[ "$2" == --global && "$3" == --prefix && "$4" == "$HOME/.local" && "$5" == --ignore-scripts ]] || exit 2
+    prefix="$4"
+    shift 5
+    mkdir -p "$prefix/bin"
+    for package in "$@"; do
+      case "$package" in
+        '@earendil-works/pi-coding-agent@latest') commands=(pi) ;;
+        'typescript@^5')
+          ts_dir="$prefix/lib/node_modules/typescript"
+          mkdir -p "$ts_dir/lib"
+          printf '{\n  "version": "%s"\n}\n' "${MOCK_NPM_TYPESCRIPT:-5.9.3}" > "$ts_dir/package.json"
+          touch "$ts_dir/lib/tsserver.js"
+          commands=(tsserver) ;;
+        'typescript-language-server@5.3.0')
+          tsls_dir="$prefix/lib/node_modules/typescript-language-server"
+          mkdir -p "$tsls_dir"
+          printf '{\n  "version": "5.3.0"\n}\n' > "$tsls_dir/package.json"
+          commands=(typescript-language-server) ;;
+        vscode-langservers-extracted) commands=(vscode-eslint-language-server vscode-json-language-server) ;;
+        graphql-language-service-cli) commands=(graphql-lsp) ;;
+        dockerfile-language-server-nodejs) commands=(docker-langserver) ;;
+        @microsoft/compose-language-service) commands=(docker-compose-langserver) ;;
+        *) exit 2 ;;
+      esac
+      for cmd in "${commands[@]}"; do ln -sf "$MOCK_BIN/mock-action" "$prefix/bin/$cmd"; done
+    done ;;
 esac
 EOF
 chmod +x "${mock}/uname" "${mock}/package-manager" "${mock}/mock-action"
@@ -209,9 +240,66 @@ assert_has "${plan}" 'Skipping Vim'
 assert_has "${plan}" 'Skipping fzf-tab'
 [[ ! -e "${HOME}/.vim" && ! -e "${HOME}/.pi" && ! -e "${XDG_DATA_HOME}" ]]
 ln -s "${repo}/nvim" "${XDG_CONFIG_HOME}/nvim"
+for cmd in typescript-language-server tsserver; do ln -s mock-action "${mock}/${cmd}"; done
 "${repo}/nvim/update.sh" > "${plan}" 2>&1
 assert_has "${plan}" 'start Neovim once'
 [[ ! -e "${XDG_DATA_HOME}" ]]
+assert_lacks "${MOCK_LOG}" 'npm install'
+
+# The managed fallback is installed even if other TypeScript tools take precedence on PATH.
+export MOCK_LIBOMP="${tmp}/libomp"
+mkdir -p "${MOCK_LIBOMP}/lib"
+touch "${MOCK_LIBOMP}/lib/libomp.dylib"
+for cmd in rg jq clang-format magick fd lazygit gh xcode-build-server swiftlint; do
+  ln -s mock-action "${mock}/${cmd}"
+done
+"${repo}/nvim/install.sh" > "${plan}"
+assert_lacks "${MOCK_LOG}" 'npm install'
+"${repo}/nvim/install.sh" --web > "${plan}"
+npm_install="npm install --global --prefix ${HOME}/.local --ignore-scripts"
+managed_pair='typescript@^5 typescript-language-server@5.3.0'
+assert_has "${MOCK_LOG}" "${npm_install} vscode-langservers-extracted graphql-language-service-cli dockerfile-language-server-nodejs @microsoft/compose-language-service ${managed_pair}"
+assert_has "${plan}" 'Web language servers are ready.'
+typescript_dir="${HOME}/.local/lib/node_modules/typescript"
+tsls_dir="${HOME}/.local/lib/node_modules/typescript-language-server"
+[[ -f "${typescript_dir}/lib/tsserver.js" && -x "${HOME}/.local/bin/typescript-language-server" ]]
+assert_has "${typescript_dir}/package.json" '"5.9.3"'
+assert_has "${tsls_dir}/package.json" '"5.3.0"'
+"${repo}/nvim/install.sh" --web > "${plan}"
+[[ "$(grep -c '^npm install ' "${MOCK_LOG}")" == 1 ]] || fail 'a healthy --web rerun used npm'
+
+# TS6 is identifiable even when its tsserver.js exists and the PATH commands work.
+printf '{\n  "version": "6.0.0"\n}\n' > "${typescript_dir}/package.json"
+"${repo}/nvim/install.sh" --web > "${plan}"
+assert_has "${typescript_dir}/package.json" '"5.9.3"'
+[[ "$(grep -Fxc "${npm_install} ${managed_pair}" "${MOCK_LOG}")" == 1 ]] || fail 'TS6 repair was not targeted'
+
+# Update repairs TS6 even before lazy.nvim is installed, but does not update other npm packages.
+printf '{\n  "version": "6.0.0"\n}\n' > "${typescript_dir}/package.json"
+"${repo}/nvim/update.sh" > "${plan}" 2>&1
+assert_has "${plan}" 'start Neovim once'
+assert_has "${typescript_dir}/package.json" '"5.9.3"'
+assert_has "${tsls_dir}/package.json" '"5.3.0"'
+[[ "$(grep -Fxc "${npm_install} ${managed_pair}" "${MOCK_LOG}")" == 2 ]] || fail 'managed update was not targeted'
+assert_lacks "${MOCK_LOG}" 'npm update'
+mkdir -p "${XDG_DATA_HOME}/nvim/lazy/lazy.nvim"
+"${repo}/nvim/update.sh" > "${plan}"
+assert_has "${MOCK_LOG}" 'nvim --headless +Lazy! update +qa'
+[[ "$(grep -c '^npm install ' "${MOCK_LOG}")" == 3 ]] || fail 'a healthy read-only check used npm'
+
+# A valid package manifest alone cannot certify a usable fallback.
+rm "${typescript_dir}/lib/tsserver.js"
+"${repo}/nvim/update.sh" > "${plan}"
+[[ -f "${typescript_dir}/lib/tsserver.js" ]]
+[[ "$(grep -Fxc "${npm_install} ${managed_pair}" "${MOCK_LOG}")" == 3 ]] || fail 'missing tsserver.js was not repaired'
+
+printf '{\n  "version": "5.4.0"\n}\n' > "${tsls_dir}/package.json"
+MOCK_NPM_TYPESCRIPT=6.0.0 expect_failure "${repo}/nvim/update.sh" > "${plan}" 2>&1
+assert_has "${plan}" 'expected TypeScript 5 and typescript-language-server 5.3.0'
+assert_has "${tsls_dir}/package.json" '"5.3.0"'
+[[ "$(grep -Fxc "${npm_install} ${managed_pair}" "${MOCK_LOG}")" == 4 ]] || fail 'incompatible language server was not repaired'
+"${repo}/nvim/update.sh" > "${plan}"
+assert_has "${typescript_dir}/package.json" '"5.9.3"'
 
 mkdir -p "${tmp}/explicit-home"
 HOME="${tmp}/explicit-home" DOTFILES_GIT_NAME='Explicit Name' DOTFILES_GIT_EMAIL='explicit@example.invalid' \

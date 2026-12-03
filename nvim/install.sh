@@ -5,6 +5,8 @@ component_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_ROOT="$(cd -- "${component_root}/.." && pwd)"
 # shellcheck source=../scripts/common.sh
 source "${DOTFILES_ROOT}/scripts/common.sh"
+# shellcheck source=web-tools.sh
+source "${component_root}/web-tools.sh"
 
 web_requested=false
 usage() {
@@ -31,9 +33,6 @@ install_component_dependencies nvim
 if [[ "${web_requested}" == true ]]; then
   install_component_dependencies nvim-web
   packages=()
-  if ! command -v typescript-language-server >/dev/null 2>&1 || ! command -v tsserver >/dev/null 2>&1; then
-    packages+=('typescript@^5' typescript-language-server)
-  fi
   if ! command -v vscode-eslint-language-server >/dev/null 2>&1 || ! command -v vscode-json-language-server >/dev/null 2>&1; then
     packages+=(vscode-langservers-extracted)
   fi
@@ -46,12 +45,8 @@ if [[ "${web_requested}" == true ]]; then
   if ! command -v docker-compose-langserver >/dev/null 2>&1; then
     packages+=(@microsoft/compose-language-service)
   fi
-  if (( ${#packages[@]} > 0 )); then
-    # User-local tools, without sudo or changes to the user's npm configuration.
-    npm install --global --prefix "${DOTFILES_HOME}/.local" --ignore-scripts "${packages[@]}"
-    hash -r
-  fi
-  for server in typescript-language-server tsserver vscode-eslint-language-server graphql-lsp \
+  install_nvim_web_tools ${packages[@]+"${packages[@]}"}
+  for server in vscode-eslint-language-server graphql-lsp \
     docker-langserver docker-compose-langserver vscode-json-language-server; do
     if ! command -v "${server}" >/dev/null 2>&1; then
       printf 'Error: %s is unavailable on PATH after installation.\n' "${server}" >&2

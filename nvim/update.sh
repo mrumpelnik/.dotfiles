@@ -5,6 +5,8 @@ component_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_ROOT="$(cd -- "${component_root}/.." && pwd)"
 # shellcheck source=../scripts/common.sh
 source "${DOTFILES_ROOT}/scripts/common.sh"
+# shellcheck source=web-tools.sh
+source "${component_root}/web-tools.sh"
 
 nvim_config="${XDG_CONFIG_HOME:-${DOTFILES_HOME}/.config}/nvim"
 nvim_plugin_root="${XDG_DATA_HOME:-${DOTFILES_HOME}/.local/share}/nvim/lazy"
@@ -14,7 +16,7 @@ usage() {
   cat <<'EOF'
 Usage: update.sh [--clean]
 
-Update Neovim plugins.
+Update Neovim plugins and repair the managed TypeScript fallback if needed.
 
 By default, dirty Git checkouts are preserved and skipped. With --clean,
 managed plugin checkouts are cleaned or reinstalled before they are updated.
@@ -108,6 +110,13 @@ initialize_install
 if [[ "${NVIM_APPNAME:-nvim}" != nvim ]] || ! is_managed_link "${component_root}" "${nvim_config}"; then
   printf '%s\n' 'Skipping Neovim plugins: managed nvim config is not active' >&2
   exit 0
+fi
+if nvim_has_managed_typescript; then
+  if dependency_ready node; then
+    install_nvim_web_tools
+  else
+    printf '%s\n' 'Skipping managed TypeScript: Node.js >= 22.19 with npm is required' >&2
+  fi
 fi
 if ! dependency_ready nvim; then
   printf '%s\n' 'Skipping Neovim plugins: Neovim >= 0.11.3 is required' >&2

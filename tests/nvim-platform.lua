@@ -1,5 +1,6 @@
 -- Run with nvim --headless -u NONE -i NONE -l tests/nvim-platform.lua.
 local root = vim.fs.dirname(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2)))
+vim.opt.runtimepath:prepend(root .. "/nvim")
 for _, file in ipairs(vim.fn.glob(root .. "/nvim/**/*.lua", false, true)) do
   assert(loadfile(file))
 end
@@ -9,14 +10,14 @@ local function plugin(name)
 end
 
 local mac, sourcekit = 0, 0
-local original_has, original_executable = vim.fn.has, vim.fn.executable
+local original_has = vim.fn.has
 vim.fn.has = function(feature)
   if feature == "mac" then return mac end
   return original_has(feature)
 end
 vim.fn.executable = function(command)
   if command == "sourcekit-lsp" then return sourcekit end
-  return original_executable(command)
+  return 0 -- Keep optional host web tooling out of this platform-only test.
 end
 
 local config, enabled, xcode_loads

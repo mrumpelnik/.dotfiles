@@ -121,7 +121,10 @@ review their changes before committing.
 bash tests/installer.sh
 python3 tests/checklist.py
 nvim --headless -u NONE -i NONE -l tests/nvim-platform.lua
+nvim --headless -u NONE -i NONE -l tests/nvim-typescript.lua
 ```
 
 The installer tests use an isolated home and mock system and package commands.
-The Neovim test reads config files without bootstrapping or updating plugins.
+The Neovim tests read config files without bootstrapping or updating plugins.
+Optional real TypeScript LSP coverage (npm/network required):
+`python3 tests/typescript-lsp.py`. See [Neovim web support](nvim/README.md#optional-web-language-support).
