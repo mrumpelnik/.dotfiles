@@ -31,6 +31,14 @@ return {
       picker = {
         enabled = true,
         ui_select = true,
+        layouts = {
+          default = {
+            layout = {
+              width = 0.9,
+              height = 0.9,
+            },
+          },
+        },
         sources = {
           explorer = {
             jump = { close = true },
