@@ -21,7 +21,7 @@ The leader key is `,`.
 
 - `,sa` — prepare substitute-all for the word under the cursor
 - `,sc` — prepare substitute-with-confirmation for the word under the cursor
-- `,f` — search for an exact string
+- `,fe` — search for an exact string
 - `,<Space>` — clear search highlighting
 
 ### Clipboard
@@ -69,6 +69,7 @@ external-change warning so you can decide how to reconcile them.
 - `,o` — reveal the current file in the Snacks Explorer
 - `,ff` — find files
 - `,fg` — search project text
+- `,fw` — search project text with the word under the cursor prefilled
 - `,fb` — find buffers
 - `,fr` — recent files
 - `,fh` — search help tags

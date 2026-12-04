@@ -29,7 +29,7 @@ map("v", "<leader>ac", ai_reference.copy_visual_location, with_desc("Copy file a
 -- Search and substitution shortcuts from ~/.vimrc.
 map("n", "<leader>sa", ":%s/\\<<C-r><C-w>\\>//g<Left><Left>", with_desc("Substitute word in buffer"))
 map("n", "<leader>sc", ":%s/\\<<C-r><C-w>\\>//gc<Left><Left><Left>", with_desc("Substitute word with confirmation"))
-map("n", "<leader>f", "/\\<\\><Left><Left>", with_desc("Search for an exact string"))
+map("n", "<leader>fe", "/\\<\\><Left><Left>", with_desc("Search for an exact string"))
 map("n", "<leader><space>", "<cmd>nohlsearch<cr>", with_desc("Clear search highlighting"))
 
 -- Window and buffer navigation from ~/.vimrc.

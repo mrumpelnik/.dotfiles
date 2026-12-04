@@ -4,6 +4,7 @@ return {
     keys = {
       { "<leader>ff", function() Snacks.picker.files() end, desc = "Find files" },
       { "<leader>fg", function() Snacks.picker.grep() end, desc = "Search project" },
+      { "<leader>fw", function() Snacks.picker.grep({ search = vim.fn.expand("<cword>") }) end, desc = "Search word under cursor" },
       { "<leader>fb", function() Snacks.picker.buffers() end, desc = "Find buffers" },
       { "<leader>fh", function() Snacks.picker.help() end, desc = "Search help" },
       { "<leader>fr", function() Snacks.picker.recent() end, desc = "Recent files" },
