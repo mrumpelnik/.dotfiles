@@ -11,10 +11,9 @@ update the small native adapters:
 - Ghostty: `ghostty/shared.ghostty` (Zenwritten's built-in themes; add
   Ghostty-native files under `ghostty/themes/` only if the built-in palette no
   longer matches)
-- WezTerm: `wezterm/wezterm.lua` (inline Zenwritten light/dark palettes)
 - Pi: `pi/settings.json` and `pi/themes/` (`zenwritten-light/zenwritten-dark`)
 
-The adapters remain separate because Vimscript, Lua, tmux, Ghostty, WezTerm, and Pi
+The adapters remain separate because Vimscript, Lua, tmux, Ghostty, and Pi
 cannot all source the same configuration format directly. The manifest keeps
 the theme identity and shared palette in one obvious place, while each adapter
 uses the syntax and plugin or theme name its application requires.

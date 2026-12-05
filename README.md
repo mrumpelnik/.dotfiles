@@ -27,7 +27,7 @@ A selection file contains one component per line; blank lines and whole-line
 `#` comments are allowed. Unknown and duplicate entries are errors. It is not
 shell code and cannot contain settings or credentials. Valid component names:
 `nvim`, `zsh`, `zprofile`, `p10k`, `home`, `vim`, `tmux`, `workmux`, `lig`,
-`ghostty`, `pi`, `wezterm`.
+`ghostty`, `pi`.
 
 `--config` uses the given selection without a checklist. Applying with `--yes`
 requires an explicit config or a saved `.install.local.conf` and does not prompt (Linux
@@ -79,11 +79,6 @@ installation before package or link changes.
   `scottames/ghostty` COPR or install the app. The config's startup command
   expects Zsh and attaches to tmux if available; some Linux desktop shortcuts
   may override the config's Super bindings.
-- **WezTerm:** config only, linked to
-  `${XDG_CONFIG_HOME:-$HOME/.config}/wezterm/wezterm.lua` on macOS and Linux.
-  Install the app and CommitMono Nerd Font separately. An existing
-  `~/.wezterm.lua` or `WEZTERM_CONFIG_FILE` override can take precedence.
-  See [WezTerm notes](wezterm/README.md). No Zsh or tmux dependency is required.
 - **Linux desktop:** the installer selects `wl-clipboard` in a Wayland session
   or `xclip` otherwise. If you install over SSH for a Wayland desktop, run
   later from that desktop session or install `wl-clipboard` yourself. tmux

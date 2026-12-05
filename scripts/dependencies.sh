@@ -12,7 +12,7 @@ component_dependencies() {
     tmux) printf '%s\n' tmux fzf zoxide rg lazygit perl ;;
     workmux) printf '%s\n' tmux workmux ;;
     lig) printf '%s\n' lig ;;
-    ghostty|wezterm) ;;
+    ghostty) ;;
     pi) printf '%s\n' git tmux node ;;
   esac
   case "${DOTFILES_PLATFORM}:$1" in

@@ -20,9 +20,8 @@ show_install_notes() {
   local component
   for component in "$@"; do
     case "${component}" in
-      ghostty|wezterm)
-        local app
-        case "${component}" in ghostty) app=Ghostty ;; wezterm) app=WezTerm ;; esac
+      ghostty)
+        local app=Ghostty
         if ! command -v "${component}" >/dev/null 2>&1 &&
           { [[ "${DOTFILES_PLATFORM}" != macos ]] || [[ ! -d "/Applications/${app}.app" && ! -d "${HOME}/Applications/${app}.app" ]]; }; then
           printf 'Note: %s app not detected; only its configuration will be installed.\n' "${app}"
