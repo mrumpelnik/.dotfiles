@@ -200,6 +200,7 @@ assert_clean_home
 
 git config --global user.name 'Existing Name'
 git config --global user.email 'existing@example.invalid'
+MOCK_OS=Darwin
 "${repo}/install.sh" --config "${config}" --yes > "${plan}"
 [[ "$(git config --file "${HOME}/.gitconfig.local" user.name)" == 'Existing Name' ]]
 [[ "$(git config --file "${HOME}/.gitconfig.local" user.email)" == 'existing@example.invalid' ]]
