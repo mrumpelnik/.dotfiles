@@ -1295,6 +1295,10 @@
               "description": "The previous branch"
             },
             {
+              "name": ".",
+              "description": "Restore tracked files in the current directory"
+            },
+            {
               "name": "--",
               "description": "Do not interpret more arguments as options",
               "hidden": true
@@ -10678,6 +10682,10 @@
             {
               "name": "-",
               "description": "The previous branch"
+            },
+            {
+              "name": ".",
+              "description": "Restore tracked files in the current directory"
             },
             {
               "name": "--",

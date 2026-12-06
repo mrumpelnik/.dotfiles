@@ -18,8 +18,11 @@ Homebrew tap on macOS or an upstream SHA-256-verified Linux release binary in
 aliases in `home/gitconfig`: `st`, `br`, `ci`, `co`, `cob`, `tip`, `ls`, and
 `yolo`. The installer symlinks it to `~/.config/lig/specs/git.json`.
 
-The simple aliases share their target's completions. `cob` starts with a new
-branch name, `ls` completes path filters, and `yolo` only has a description.
+The simple aliases share their target's completions. `checkout` and `co`
+explicitly suggest `.` to restore tracked files in the current directory,
+ahead of hidden-file matches such as `.git/`. This discards local changes.
+`cob` starts with a new branch name, `ls` completes path filters, and `yolo`
+only has a description.
 Completion does not execute the aliases (including `yolo`'s network request).
 
 This spec overrides Lig's built-in Git spec; Git alias changes and upstream
