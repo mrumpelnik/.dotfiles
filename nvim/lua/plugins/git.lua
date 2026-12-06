@@ -77,6 +77,7 @@ return {
   {
     "emrearmagan/atlas.nvim",
     cmd = {
+      "Atlas",
       "AtlasIssues",
       "AtlasPulls",
       "AtlasCreatePR",
@@ -87,12 +88,12 @@ return {
     },
     dependencies = { "esmuellert/codediff.nvim" },
     opts = {
+      providers = {
+        github = {},
+      },
       pulls = {
         diff = {
           open_cmd = "CodeDiff",
-        },
-        providers = {
-          github = {},
         },
       },
     },
