@@ -5,6 +5,33 @@ and selected shortcuts, while keeping Neovim plugins and settings separate.
 
 The leader key is `,`.
 
+## Plugins and packages
+
+Neovim plugins are managed by lazy.nvim. The configured plugins are:
+
+- [atlas.nvim](https://github.com/emrearmagan/atlas.nvim)
+- [codediff.nvim](https://github.com/esmuellert/codediff.nvim)
+- [conform.nvim](https://github.com/stevearc/conform.nvim)
+- [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim)
+- [lazy.nvim](https://github.com/folke/lazy.nvim)
+- [LuaSnip](https://github.com/L3MON4D3/LuaSnip)
+- [lualine.nvim](https://github.com/nvim-lualine/lualine.nvim)
+- [lush.nvim](https://github.com/rktjmp/lush.nvim)
+- [mini.icons](https://github.com/nvim-mini/mini.icons)
+- [nvim-cmp](https://github.com/hrsh7th/nvim-cmp)
+- [cmp-buffer](https://github.com/hrsh7th/cmp-buffer)
+- [cmp-nvim-lsp](https://github.com/hrsh7th/cmp-nvim-lsp)
+- [cmp-path](https://github.com/hrsh7th/cmp-path)
+- [cmp_luasnip](https://github.com/saadparwaiz1/cmp_luasnip)
+- [nvim-dap](https://github.com/mfussenegger/nvim-dap)
+- [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui)
+- [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig)
+- [nvim-nio](https://github.com/nvim-neotest/nvim-nio)
+- [sfsymbols.nvim](https://github.com/mrumpelnik/sfsymbols.nvim)
+- [snacks.nvim](https://github.com/folke/snacks.nvim)
+- [xcode-mcp.nvim](https://github.com/mrumpelnik/xcode-mcp.nvim)
+- [zenbones.nvim](https://github.com/zenbones-theme/zenbones.nvim)
+
 ## Open this help
 
 - `,h` or `:NvimConfigHelp` — open this file in a floating help window

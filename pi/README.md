@@ -11,6 +11,17 @@ sudo (using `~/.local` if the global npm prefix is not usable). Run
 `./update.sh` to update Pi and its configured packages with `pi update --all`
 when the managed settings link is installed.
 
+## Plugins and packages
+
+Pi loads these configured third-party packages:
+
+- [pi-interactive-subagents](https://github.com/mrumpelnik/pi-interactive-subagents)
+- [pi-mcp-adapter](https://www.npmjs.com/package/pi-mcp-adapter)
+- [pi-web-access](https://www.npmjs.com/package/pi-web-access)
+- [pi-caffeinate](https://www.npmjs.com/package/@narumitw/pi-caffeinate)
+- [pi-usage](https://www.npmjs.com/package/@narumitw/pi-usage)
+- [pi-context-view](https://www.npmjs.com/package/pi-context-view)
+
 ## Managed resources
 
 - `settings.json`: Pi defaults and the global package manifest
