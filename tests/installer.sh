@@ -45,6 +45,15 @@ case "${0##*/}:${1:-}" in
     # Read the version from the fixture path, not from the package installed on the host.
     [[ "$#" == 3 && "$3" == "$HOME/.local/lib/node_modules/"*/package.json ]] || exit 2
     awk -F '"' '$2 == "version" {print $4}' "$3" ;;
+  node:-e)
+    [[ "$2" == *renameSync* && "$#" == 4 ]] || exit 2
+    [[ "${MOCK_JS_DEBUG_RENAME_FAIL:-false}" != true ]] || exit 1
+    rm -f "$4"
+    mv "$3" "$4" ;;
+  node:*)
+    if [[ "${!#}" == --help ]]; then
+      echo 'Usage: dapDebugServer.js [port|socket path=8123] [host=localhost]'
+    fi ;;
   tmux:-V) echo "tmux ${MOCK_TMUX:-3.8}" ;;
   nvim:--version) echo 'NVIM v0.11.3' ;;
   gdbus:call) echo "${MOCK_PORTAL:-(<uint32 0>,)}" ;;
@@ -84,7 +93,27 @@ case "${0##*/}:${1:-}" in
     done ;;
 esac
 EOF
-chmod +x "${mock}/uname" "${mock}/package-manager" "${mock}/mock-action"
+cat > "${mock}/curl" <<'EOF'
+#!/usr/bin/env bash
+printf 'curl %s\n' "$*" >> "$MOCK_LOG"
+output=''
+while (( $# )); do
+  if [[ "$1" == --output ]]; then output="$2"; shift 2; else shift; fi
+done
+[[ -n "$output" ]] || exit 2
+if [[ "${MOCK_JS_DEBUG_FAIL:-false}" == true ]]; then
+  printf '%s\n' 'partial archive' > "$output"
+  exit 22
+fi
+if [[ "${MOCK_JS_DEBUG_INCOMPLETE:-false}" == true ]]; then
+  cp "$MOCK_JS_DEBUG_INCOMPLETE_ARCHIVE" "$output"
+elif [[ "${MOCK_JS_DEBUG_CORRUPT:-false}" == true ]]; then
+  cp "$MOCK_JS_DEBUG_CORRUPT_ARCHIVE" "$output"
+else
+  cp "$MOCK_JS_DEBUG_ARCHIVE" "$output"
+fi
+EOF
+chmod +x "${mock}/uname" "${mock}/package-manager" "${mock}/mock-action" "${mock}/curl"
 export MOCK_BIN="${mock}" MOCK_NPM_PREFIX="${tmp}/unwritable-global"
 printf 'not a directory\n' > "${MOCK_NPM_PREFIX}"
 for cmd in brew dnf pacman sudo; do ln -s package-manager "${mock}/${cmd}"; done
@@ -122,6 +151,7 @@ assert_has "${plan}" 'Dry run:'
 assert_lacks "${plan}" 'xcode-build-server'
 assert_lacks "${plan}" 'swiftlint'
 for manager in brew dnf pacman; do assert_lacks "${MOCK_LOG}" "${manager} install"; done
+assert_lacks "${MOCK_LOG}" 'curl https://github.com/microsoft/vscode-js-debug/'
 [[ ! -e "${XDG_CONFIG_HOME}" ]] || fail 'dry run wrote config'
 assert_clean_home
 
@@ -234,6 +264,36 @@ for cmd in rg jq clang-format magick fd lazygit gh xcode-build-server swiftlint;
 done
 "${repo}/nvim/install.sh" > "${plan}"
 assert_lacks "${MOCK_LOG}" 'npm install'
+assert_lacks "${MOCK_LOG}" 'curl https://github.com/microsoft/vscode-js-debug/'
+
+# Exercise the pinned standalone adapter install with a tiny release-layout fixture.
+js_debug_fixture="${tmp}/js-debug-fixture"
+mkdir -p "${js_debug_fixture}/js-debug/src"
+printf '%s\n' 'console.log(`Usage: ${process.argv[1]} [port|socket path=8123] [host=localhost]`);' > \
+  "${js_debug_fixture}/js-debug/src/dapDebugServer.js"
+printf '%s\n' 'fixture' > "${js_debug_fixture}/js-debug/README.md"
+printf '%s\n' 'fixture license' > "${js_debug_fixture}/js-debug/LICENSE"
+MOCK_JS_DEBUG_ARCHIVE="${tmp}/js-debug-release.tar.gz"
+tar -czf "${MOCK_JS_DEBUG_ARCHIVE}" -C "${js_debug_fixture}" js-debug
+MOCK_JS_DEBUG_CORRUPT_ARCHIVE="${tmp}/js-debug-corrupt.tar.gz"
+printf '%s\n' 'corrupt archive' > "${MOCK_JS_DEBUG_CORRUPT_ARCHIVE}"
+MOCK_JS_DEBUG_INCOMPLETE_ARCHIVE="${tmp}/js-debug-incomplete.tar.gz"
+mkdir -p "${tmp}/js-debug-incomplete/js-debug"
+printf '%s\n' 'fixture' > "${tmp}/js-debug-incomplete/js-debug/README.md"
+tar -czf "${MOCK_JS_DEBUG_INCOMPLETE_ARCHIVE}" -C "${tmp}/js-debug-incomplete" js-debug
+if command -v shasum >/dev/null 2>&1; then
+  js_debug_fixture_sha="$(shasum -a 256 "${MOCK_JS_DEBUG_ARCHIVE}" | awk '{print $1}')"
+  js_debug_incomplete_sha="$(shasum -a 256 "${MOCK_JS_DEBUG_INCOMPLETE_ARCHIVE}" | awk '{print $1}')"
+else
+  js_debug_fixture_sha="$(sha256sum "${MOCK_JS_DEBUG_ARCHIVE}" | awk '{print $1}')"
+  js_debug_incomplete_sha="$(sha256sum "${MOCK_JS_DEBUG_INCOMPLETE_ARCHIVE}" | awk '{print $1}')"
+fi
+export MOCK_JS_DEBUG_ARCHIVE MOCK_JS_DEBUG_CORRUPT_ARCHIVE MOCK_JS_DEBUG_INCOMPLETE_ARCHIVE
+js_debug_api_sha='c72fab31bcbfdce6ad1f42adfd28eff8d4681dd3b03b5e2e6f9e72e6f9927faf'
+assert_has "${repo}/nvim/web-tools.sh" 'nvim_js_debug_version=1.140.1'
+assert_has "${repo}/nvim/web-tools.sh" "nvim_js_debug_sha256=${js_debug_api_sha}"
+sed "s/${js_debug_api_sha}/${js_debug_fixture_sha}/" "${repo}/nvim/web-tools.sh" > "${tmp}/web-tools.fixture.sh"
+mv "${tmp}/web-tools.fixture.sh" "${repo}/nvim/web-tools.sh"
 "${repo}/nvim/install.sh" --web > "${plan}"
 npm_install="npm install --global --prefix ${HOME}/.local --ignore-scripts"
 managed_pair='typescript@^5 typescript-language-server@5.3.0'
@@ -244,8 +304,100 @@ tsls_dir="${HOME}/.local/lib/node_modules/typescript-language-server"
 [[ -f "${typescript_dir}/lib/tsserver.js" && -x "${HOME}/.local/bin/typescript-language-server" ]]
 assert_has "${typescript_dir}/package.json" '"5.9.3"'
 assert_has "${tsls_dir}/package.json" '"5.3.0"'
+js_debug_root="${HOME}/.local/share/vscode-js-debug"
+js_debug_entry="${js_debug_root}/js-debug/src/dapDebugServer.js"
+[[ -L "${js_debug_root}" && -s "${js_debug_entry}" &&
+  -f "${js_debug_root}/js-debug/README.md" && -f "${js_debug_root}/js-debug/LICENSE" ]]
+assert_has "${js_debug_root}/.dotfiles-managed" 'microsoft/vscode-js-debug'
+assert_has "${js_debug_root}/.version" '1.140.1'
+assert_has "${js_debug_root}/.asset-sha256" "${js_debug_fixture_sha}"
+assert_has "${MOCK_LOG}" 'https://github.com/microsoft/vscode-js-debug/releases/download/v1.140.1/js-debug-dap-v1.140.1.tar.gz'
+assert_has "${MOCK_LOG}" 'node '
 "${repo}/nvim/install.sh" --web > "${plan}"
 [[ "$(grep -c '^npm install ' "${MOCK_LOG}")" == 1 ]] || fail 'a healthy --web rerun used npm'
+[[ "$(grep -c '^curl .*vscode-js-debug' "${MOCK_LOG}")" == 1 ]] || fail 'a healthy --web rerun downloaded vscode-js-debug'
+
+# Never claim existing unmanaged files or unrelated dangling links.
+managed_link="$(readlink "${js_debug_root}")"
+mv "${js_debug_root}" "${js_debug_root}.managed"
+mkdir "${js_debug_root}"
+printf '%s\n' 'user data' > "${js_debug_root}/keep"
+expect_failure "${repo}/nvim/install.sh" --web > "${plan}" 2>&1
+assert_has "${plan}" 'refusing to replace unmanaged vscode-js-debug path'
+assert_has "${js_debug_root}/keep" 'user data'
+rm -rf "${js_debug_root}"
+ln -s .unmanaged-js-debug-release "${js_debug_root}"
+expect_failure "${repo}/nvim/install.sh" --web > "${plan}" 2>&1
+assert_has "${plan}" 'refusing to replace unmanaged vscode-js-debug path'
+[[ "$(readlink "${js_debug_root}")" == .unmanaged-js-debug-release ]]
+rm "${js_debug_root}"
+mkdir "${HOME}/.local/share/.vscode-js-debug.release.unowned"
+printf '%s\n' 'user release' > "${HOME}/.local/share/.vscode-js-debug.release.unowned/keep"
+ln -s .vscode-js-debug.release.unowned "${js_debug_root}"
+expect_failure "${repo}/nvim/install.sh" --web > "${plan}" 2>&1
+assert_has "${plan}" 'refusing to replace unmanaged vscode-js-debug path'
+assert_has "${HOME}/.local/share/.vscode-js-debug.release.unowned/keep" 'user release'
+rm "${js_debug_root}"
+rm -rf "${HOME}/.local/share/.vscode-js-debug.release.unowned"
+mv "${js_debug_root}.managed" "${js_debug_root}"
+
+# Repair only dangling links that match a generated managed release name.
+managed_release="${HOME}/.local/share/${managed_link}"
+[[ -f "${managed_release}/.dotfiles-managed" ]]
+rm -rf "${managed_release}"
+[[ -L "${js_debug_root}" && ! -e "${js_debug_root}" ]]
+"${repo}/nvim/install.sh" --web > "${plan}"
+[[ -L "${js_debug_root}" && -s "${js_debug_entry}" ]] || fail '--web did not repair dangling managed adapter link'
+assert_has "${js_debug_root}/.version" '1.140.1'
+managed_release="${HOME}/.local/share/$(readlink "${js_debug_root}")"
+[[ -f "${managed_release}/.dotfiles-managed" ]]
+rm -rf "${managed_release}"
+[[ -L "${js_debug_root}" && ! -e "${js_debug_root}" ]]
+"${repo}/nvim/update.sh" > "${plan}" 2>&1
+[[ -L "${js_debug_root}" && -s "${js_debug_entry}" ]] || fail 'update did not repair dangling managed adapter link'
+assert_has "${js_debug_root}/.version" '1.140.1'
+
+# Managed adapter updates are independent of the TypeScript SDK.
+js_debug_npm_count="$(grep -c '^npm install ' "${MOCK_LOG}")"
+mv "${typescript_dir}" "${tmp}/typescript-managed"
+mv "${tsls_dir}" "${tmp}/typescript-language-server-managed"
+mv "${HOME}/.local/bin/typescript-language-server" "${tmp}/typescript-language-server-bin"
+"${repo}/nvim/update.sh" > "${plan}" 2>&1
+assert_has "${plan}" 'vscode-js-debug 1.140.1 is already present'
+[[ "$(grep -c '^npm install ' "${MOCK_LOG}")" == "${js_debug_npm_count}" ]] || fail 'adapter update required npm or a TypeScript SDK'
+mv "${tmp}/typescript-managed" "${typescript_dir}"
+mv "${tmp}/typescript-language-server-managed" "${tsls_dir}"
+mv "${tmp}/typescript-language-server-bin" "${HOME}/.local/bin/typescript-language-server"
+
+# Failed, corrupt, and incomplete updates leave the previous managed tree intact.
+printf '1.140.0\n' > "${js_debug_root}/.version"
+printf '%s\n' 'stable adapter fixture' > "${js_debug_entry}"
+MOCK_JS_DEBUG_FAIL=true expect_failure "${repo}/nvim/update.sh" > "${plan}" 2>&1
+assert_has "${js_debug_root}/.version" '1.140.0'
+assert_has "${js_debug_entry}" 'stable adapter fixture'
+MOCK_JS_DEBUG_FAIL=false MOCK_JS_DEBUG_CORRUPT=true \
+  expect_failure "${repo}/nvim/update.sh" > "${plan}" 2>&1
+assert_has "${plan}" 'SHA-256 mismatch for vscode-js-debug'
+assert_has "${js_debug_root}/.version" '1.140.0'
+assert_has "${js_debug_entry}" 'stable adapter fixture'
+sed "s/${js_debug_fixture_sha}/${js_debug_incomplete_sha}/" "${repo}/nvim/web-tools.sh" > "${tmp}/web-tools.incomplete.sh"
+mv "${tmp}/web-tools.incomplete.sh" "${repo}/nvim/web-tools.sh"
+MOCK_JS_DEBUG_CORRUPT=false MOCK_JS_DEBUG_INCOMPLETE=true \
+  expect_failure "${repo}/nvim/update.sh" > "${plan}" 2>&1
+assert_has "${plan}" 'incomplete vscode-js-debug 1.140.1 release archive'
+assert_has "${js_debug_root}/.version" '1.140.0'
+assert_has "${js_debug_entry}" 'stable adapter fixture'
+sed "s/${js_debug_incomplete_sha}/${js_debug_fixture_sha}/" "${repo}/nvim/web-tools.sh" > "${tmp}/web-tools.fixture.sh"
+mv "${tmp}/web-tools.fixture.sh" "${repo}/nvim/web-tools.sh"
+MOCK_JS_DEBUG_RENAME_FAIL=true expect_failure "${repo}/nvim/update.sh" > "${plan}" 2>&1
+assert_has "${plan}" 'could not atomically publish vscode-js-debug'
+assert_has "${js_debug_root}/.version" '1.140.0'
+assert_has "${js_debug_entry}" 'stable adapter fixture'
+"${repo}/nvim/update.sh" > "${plan}" 2>&1
+assert_has "${js_debug_root}/.version" '1.140.1'
+assert_has "${js_debug_entry}" 'Usage:'
+[[ -z "$(find "${HOME}/.local/share" -maxdepth 1 -name '.vscode-js-debug.stage.*' -print -quit)" ]] || fail 'vscode-js-debug staging directory was left behind'
+[[ "$(find "${HOME}/.local/share" -maxdepth 1 -name '.vscode-js-debug.release.*' | wc -l | tr -d ' ')" == 1 ]] || fail 'an old vscode-js-debug release was not cleaned up'
 
 # TS6 is identifiable even when its tsserver.js exists and the PATH commands work.
 printf '{\n  "version": "6.0.0"\n}\n' > "${typescript_dir}/package.json"

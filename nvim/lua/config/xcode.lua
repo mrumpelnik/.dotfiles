@@ -640,33 +640,21 @@ function M.setup()
   })
 
   add_menu_action({
-    key = "<leader>ds",
     label = "Start Xcode lldb-dap",
     category = "Debug",
+    show_without_key = true,
     run = function()
       vim.cmd("XcodeDapStart")
     end,
   })
   add_menu_action({
-    key = "<leader>dx",
     label = "Stop Xcode lldb-dap",
     category = "Debug",
+    show_without_key = true,
     run = function()
       vim.cmd("XcodeDapStop")
     end,
   })
-  map("<leader>dd", "<cmd>XcodeDapStart<cr>", "Start Xcode lldb-dap")
-  map("<leader>db", "<cmd>XcodeDapToggleBreakpoint<cr>", "Toggle DAP breakpoint")
-  map("<leader>dc", "<cmd>XcodeDapContinue<cr>", "Continue lldb-dap")
-  map("<leader>dn", "<cmd>XcodeDapStepOver<cr>", "DAP step over")
-  map("<leader>di", "<cmd>XcodeDapStepIn<cr>", "DAP step in")
-  map("<leader>do", "<cmd>XcodeDapStepOut<cr>", "DAP step out")
-  map("<leader>dp", "<cmd>XcodeDapPause<cr>", "Pause lldb-dap")
-  map("<leader>dv", "<cmd>XcodeDapPrintAtCursor<cr>", "Evaluate value at cursor")
-  map("<leader>dV", "<cmd>XcodeDapVariables<cr>", "Show DAP variables")
-  map("<leader>de", "<cmd>XcodeDapEvaluate<cr>", "Evaluate DAP expression")
-  map("<leader>du", "<cmd>XcodeDapToggleUI<cr>", "Toggle DAP debug pane")
-  map("<leader>dr", "<cmd>XcodeDapREPL<cr>", "Open DAP REPL")
 
   vim.api.nvim_create_user_command("XcodeRenderPreviewVariant", pick_preview_variant, {
     desc = "Pick a SwiftUI preview color scheme and orientation",

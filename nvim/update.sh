@@ -16,7 +16,7 @@ usage() {
   cat <<'EOF'
 Usage: update.sh [--clean]
 
-Update Neovim plugins and repair the managed TypeScript fallback if needed.
+Update Neovim plugins and repair any managed TypeScript fallback or JavaScript debug adapter.
 
 By default, dirty Git checkouts are preserved and skipped. With --clean,
 managed plugin checkouts are cleaned or reinstalled before they are updated.
@@ -110,6 +110,13 @@ initialize_install
 if [[ "${NVIM_APPNAME:-nvim}" != nvim ]] || ! is_managed_link "${component_root}" "${nvim_config}"; then
   printf '%s\n' 'Skipping Neovim plugins: managed nvim config is not active' >&2
   exit 0
+fi
+if nvim_has_managed_js_debug; then
+  if command -v node >/dev/null 2>&1; then
+    install_nvim_js_debug
+  else
+    printf '%s\n' 'Skipping managed vscode-js-debug: Node.js is required' >&2
+  fi
 fi
 if nvim_has_managed_typescript; then
   if dependency_ready node; then

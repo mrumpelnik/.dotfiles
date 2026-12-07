@@ -88,7 +88,11 @@ installation before package or link changes.
   needs a running `xdg-desktop-portal` and a backend providing its Settings
   interface. Install or enable the backend that matches your desktop if
   appearance detection is unavailable.
-- **Neovim:** the Xcode and SF Symbols plugins are macOS-only; both remain
+- **Neovim:** optional `./nvim/install.sh --web` tooling includes a managed
+  Node.js debug adapter for local/remote JavaScript and TypeScript attachment,
+  including Docker, using the same debugging shortcuts as Swift. See the
+  [debugging guide](nvim/README.md#unified-debugging).
+  The Xcode and SF Symbols plugins are macOS-only; both remain
   lazy-managed GitHub plugins. Linux Swift LSP uses `sourcekit-lsp` only if it
   is on `PATH`. Swift, SwiftLint, and `xcode-build-server` are not installed
   on Linux. CodeDiff's prebuilt Linux library uses `libgomp.so.1`; a platform
@@ -106,7 +110,9 @@ Powerlevel10k resources from this checkout. It checks the live links, not the
 last checklist selection, and skips absent resources. Start Neovim once to
 bootstrap its plugins before updating them. `--clean` is
 **destructive**: it resets or reinstalls managed plugin checkouts before
-updating. It does not update system packages or the Linux Lig/Workmux binaries.
+updating. Neovim updates also repair existing managed TypeScript tooling and the
+optional JavaScript debug adapter; they do not opt a machine into web tooling.
+The workflow does not update system packages or the Linux Lig/Workmux binaries.
 Pi and plugin update commands can write to tracked settings and lockfiles;
 review their changes before committing.
 
@@ -117,9 +123,13 @@ bash tests/installer.sh
 python3 tests/checklist.py
 nvim --headless -u NONE -i NONE -l tests/nvim-platform.lua
 nvim --headless -u NONE -i NONE -l tests/nvim-typescript.lua
+nvim --headless -u NONE -i NONE -l tests/nvim-debug.lua
 ```
 
 The installer tests use an isolated home and mock system and package commands.
 The Neovim tests read config files without bootstrapping or updating plugins.
 Optional real TypeScript LSP coverage (npm/network required):
-`python3 tests/typescript-lsp.py`. See [Neovim web support](nvim/README.md#optional-web-language-support).
+`python3 tests/typescript-lsp.py`. Optional real Node/TypeScript debugger coverage:
+`python3 tests/dap-node.py` (requires the installed adapter and `tsc`; Docker is
+optional). See [Neovim web support](nvim/README.md#optional-web-language-support)
+and [debugger checks](nvim/README.md#debugger-integration-checks).

@@ -165,6 +165,7 @@ Neovim dependencies plus Node.js (>= 22.19 with npm) and missing web servers:
 - GraphQL: `graphql-language-service-cli`
 - Dockerfile: `dockerfile-language-server-nodejs`
 - Docker Compose: `@microsoft/compose-language-service`
+- Node.js debugging: Microsoft's standalone `vscode-js-debug` adapter (see below)
 
 New npm tools are installed under `~/.local`, without sudo or changing npm's
 configured prefix. Keep `~/.local/bin` on PATH when starting Neovim. Existing
@@ -240,8 +241,8 @@ and [current upstream implementation](https://github.com/typescript-language-ser
 For Docker-based projects with no host `node_modules`, the host TypeScript 5
 fallback can avoid compiler-version-related resolution changes. It cannot see
 external dependencies installed only inside Docker. Missing external package
-diagnostics may remain and are not suppressed; Docker LSP execution and path
-mapping are not part of this setup. TypeScript 6's module-resolution changes
+diagnostics may remain and are not suppressed; Docker LSP execution and LSP path
+mapping are not part of this setup (debugger path mapping is supported below). TypeScript 6's module-resolution changes
 have not been confirmed as the cause of any particular project's diagnostics.
 
 Focused checks (from the repository root):
@@ -338,6 +339,181 @@ Atlas uses its default keymaps. Run `g?` inside Atlas to see them. Its main PR
 keys are `gd` to open the diff, `gc` to check out the PR, `A` for PR actions,
 and `a` / `i` to add or reply to comments.
 
+## Unified debugging
+
+`nvim-dap`, `nvim-nio`, and `nvim-dap-ui` are shared across languages, including
+on Linux without Xcode. Shared initialization reuses Xcode's guarded UI
+integration instead of configuring a second UI; lifecycle listeners handle only
+their respective adapters. Xcode keeps its LLDB adapter and launch/target management. JavaScript,
+TypeScript, JSX and TSX use `pwa-node` with Microsoft's standalone js-debug
+adapter. No Mason, local application execution, or host `node_modules` is needed
+for remote attachment. Nothing is downloaded when Neovim starts.
+
+### Adapter installation and health
+
+`--web` installs the official Microsoft `vscode-js-debug` standalone DAP release
+[v1.140.1](https://github.com/microsoft/vscode-js-debug/releases/tag/v1.140.1)
+(`js-debug-dap-v1.140.1.tar.gz`) under
+`~/.local/share/vscode-js-debug`. It verifies the pinned SHA-256 from the
+upstream GitHub release asset digest before extracting and replacing the
+managed installation. The entrypoint is
+`js-debug/src/dapDebugServer.js`, run with the existing host Node.js as
+`node <entrypoint> <port> 127.0.0.1`. This is the standalone server asset,
+not a VS Code extension archive. Ordinary installs skip it; rerunning `--web`
+repairs missing/incomplete installations and reuses compatible ones. The normal
+update workflow maintains an existing managed adapter without opting other
+machines into web tools.
+
+For a missing adapter, rerun `./nvim/install.sh --web`. Check `:!node --version`
+and `:echo filereadable(expand('~/.local/share/vscode-js-debug/js-debug/src/dapDebugServer.js'))`
+(the latter should print `1`). Use `:DapShowLog` for adapter diagnostics.
+Debugging reports unavailable tooling rather than downloading at startup.
+
+### Shared debugging shortcuts
+
+- `,db` - toggle a breakpoint
+- `,ds` / `,dd` - start: Xcode launch/attach, or select a Node.js configuration
+- `,dc` - continue the active session
+- `,dn` / `,di` / `,do` - step over / into / out
+- `,dp` - pause
+- `,dx` - stop the Xcode target, or disconnect attached Node.js without terminating it
+- `,dv` - evaluate the expression under the cursor
+- `,dV` - show scopes and variables
+- `,de` - enter an expression for the active debugger
+- `,du` - toggle the shared debugger UI
+- `,dr` - open the debugger REPL/console
+
+Generic actions follow the active session, not the focused buffer's filetype.
+Expressions in Node.js sessions are JavaScript, not LLDB commands. In the DAP UI,
+expand scopes and nested objects with `<Enter>` or double-click; use stacks to
+navigate frames, watches for persistent expressions, and the REPL for commands.
+This includes nested GraphQL input objects, function arguments and Prisma data;
+no GraphQL- or Prisma-specific debugger extension is required. Existing
+Zenwritten light/dark highlighting is retained.
+
+### Attach to Node.js in Docker Compose
+
+Install optional host tooling first:
+
+```sh
+./nvim/install.sh --web
+```
+
+Enable the inspector yourself in a development Compose override. This is only
+an example; service names, package managers, paths and startup commands vary:
+
+```yaml
+# compose.debug.yml
+services:
+  backend:
+    command: pnpm exec nest start --debug 0.0.0.0:9229 --watch
+    ports:
+      - "127.0.0.1:9229:9229"
+```
+
+Preserve required startup scripts, migrations and environment initialization
+when adapting the command. The inspector must be enabled on the application
+process, not just a package-manager wrapper. The dotfiles do not edit Docker
+files, start applications, install Docker or change daemon settings.
+
+```sh
+docker compose -f compose.yml -f compose.debug.yml up
+curl http://127.0.0.1:9229/json/list
+docker compose exec backend pwd
+```
+
+The inspector must listen on a reachable container interface (usually
+`0.0.0.0`), but publish its host port only on localhost. Node Inspector gives
+privileged access to the process: enable it only in trusted development
+environments, never expose it publicly.
+
+Open a local TypeScript source file, set a breakpoint with `,db`, then use `,ds`
+and select remote attachment. The Snacks-backed prompts ask for inspector
+address (default `127.0.0.1`), port (`9229`), local root and container root.
+Use the container's actual project path from `pwd`; `/app` is not assumed.
+The detected local root favors nearby package/TypeScript/workspace markers
+before the Git root, so a monorepo application can have its own root. Override
+it in the prompt when needed. Cancelling any prompt starts no session. The
+last successful attachment settings are stored per project in
+`stdpath("state")/debug/node-attach.json`, not in the application repository.
+
+Send a GraphQL mutation with your normal API client. When the resolver stops,
+inspect arguments with `,dv` / `,dV`, step through mapping/service functions
+with `,di` / `,dn`, and disconnect with `,dx`. The application and container
+remain running. Watch-mode restarts can reconnect automatically; if a restart
+changes the inspector endpoint or reconnect fails, attach again.
+
+### Project configurations and source maps
+
+Compatible Node.js entries in `.vscode/launch.json` can be selected alongside
+the built-in attachment option. The file is optional and VS Code is not needed.
+Common substitutions such as `${workspaceFolder}` use the selected local root.
+Both `node` and `pwa-node` configuration types use the shared adapter.
+VS Code-specific commands, inputs, tasks and extension features are not fully
+supported; prefer plain attach configurations. Review project configurations
+before running them, especially launch configurations that execute programs.
+Unlike remote attachment, stopping a project launch configuration can terminate
+the process it launched.
+
+The built-in attach configuration enables source maps and reconnect, skips
+`<node_internals>/**`, and maps `localRoot` to `remoteRoot`. For example, map
+`~/Developer/backend` to `/app` when the matching files are local
+`src/user/user.service.ts`, container `/app/src/user/user.service.ts`, and
+compiled `/app/dist/user/user.service.js`. This is an example, not a required
+layout. Source maps must be generated by the project's compiler/bundler and
+available to the debugger; local sources must match the running container.
+No `dist/` layout or compilation strategy is assumed. Path mappings do not copy
+compiled files or maps out of Docker. If build artifacts exist only inside the
+container, make the generated JavaScript and `.map` files available at equivalent
+host paths (for example through your development bind mount or by copying the
+artifacts out), or use compiler-generated inline source maps with embedded
+sources. Keep these artifacts synchronized with the running process. Merely
+adding `sourceMapPathOverrides` does not supply a missing map. For special
+layouts, use supported js-debug options in `launch.json`, such as `outFiles`
+and `sourceMapPathOverrides`.
+
+Troubleshooting:
+
+- Unverified breakpoints: confirm execution has loaded that module, source maps
+  exist and point at the matching TypeScript source, and maps are accessible.
+- Wrong file/path: check `localRoot` and `remoteRoot` identify equivalent roots,
+  including monorepo application versus workspace directories.
+- Wrong line or missing stops: rebuild stale JavaScript/maps and ensure the
+  container is running the same revision as the local source.
+- Connection refused: check `/json/list`, published ports and the application's
+  inspector listen address. Docker networking and Inspector ports are separate
+  from the HTTP/GraphQL service port.
+- Multiple Node processes: connect to the inspector port of the application,
+  not a wrapper, worker or unrelated process; use distinct ports as necessary.
+- Restarts: keep the inspector port stable; reconnect manually if automatic
+  reconnection cannot follow the restarted process.
+
+### Debugger integration checks
+
+Offline headless configuration tests (no installed plugins required):
+
+```sh
+nvim --headless -u NONE -i NONE -l tests/nvim-debug.lua
+```
+
+The opt-in real-adapter test builds a disposable TypeScript fixture, attaches to
+its Node Inspector, resolves a TypeScript breakpoint, steps, expands nested
+variables, and verifies that disconnect leaves Node running:
+
+```sh
+python3 tests/dap-node.py
+# If tsc is missing, explicitly allow a disposable pinned compiler install:
+python3 tests/dap-node.py --install-typescript
+# Optional: Docker must be running and node:22-alpine must already be available:
+python3 tests/dap-node.py --docker
+```
+
+The adapter must already be installed. Use `--adapter /path/to/dapDebugServer.js`
+or `JS_DEBUG_ADAPTER` for a disposable adapter location. The test does not
+download tooling by default or pull Docker images. Docker mode also checks a
+container root different from the host project root. Ordinary unit tests do
+not require Docker or network access.
+
 ## Xcode MCP
 
 The reusable [xcode-mcp.nvim](https://github.com/mrumpelnik/xcode-mcp.nvim)
@@ -384,10 +560,10 @@ current directory upward and opens the closest project or workspace
 automatically. If the nearest directory contains multiple candidates, the
 workspace picker appears.
 
-DAP is part of this local setup. `nvim-dap`, `nvim-nio`, and `nvim-dap-ui` are
-loaded with the Xcode plugin, and the selected Xcode toolchain provides
-`lldb-dap`. Use `:XcodeDapStart` or `,ds` for the normal launch-and-attach
-workflow. The reusable plugin README covers the adapter's detailed behavior.
+DAP uses the shared setup described in [Unified debugging](#unified-debugging).
+The selected Xcode toolchain provides `lldb-dap`. Use `:XcodeDapStart` or `,ds`
+in a Swift/Xcode context for the normal launch-and-attach workflow. The reusable
+plugin README covers the adapter's detailed behavior.
 
 Xcode prompts use the global Snacks-backed `vim.ui.select` for workspace,
 scheme, destination, and test selection. Other plugin prompts use the same
@@ -443,17 +619,8 @@ The dotfiles also define these normal-mode shortcuts:
 - `,xq` — refresh diagnostics for the current file
 - `,xh` — check Xcode MCP health
 - `,xi` — toggle Xcode status
-- `,db` — toggle a DAP source breakpoint at the cursor
-- `,dd` / `,ds` — launch the project and attach `lldb-dap`
-- `,dc` — continue execution
-- `,dn` / `,di` / `,do` — step over / into / out
-- `,dp` — pause execution
-- `,dx` — stop the DAP session and Xcode target
-- `,dv` — evaluate the expression under the cursor
-- `,dV` — show DAP scopes and variables
-- `,de` — enter an LLDB expression to evaluate
-- `,du` — toggle the DAP scopes, stack, and console panes
-- `,dr` — open the DAP/LLDB REPL
+Debugging uses the same [shared shortcuts](#shared-debugging-shortcuts) as Node.js.
+For Xcode, `,ds` / `,dd` still launch and attach, and `,dx` stops the target.
 
 The statusline shows a small `Xcode?` indicator only when a timeout or
 disconnect leaves an operation uncertain. Open `,xi` or `:XcodeStatus` to see
@@ -511,9 +678,10 @@ the expectation and Xcode's compared values on separate lines.
 If the test action fails while building the test bundle, the plugin fetches
 Xcode's build log and opens those build errors in quickfix instead.
 
-The API is also available through `require("xcode")`. This configuration binds
-the plugin's DAP commands for debugging; MCP is used for workspace and project
-operations.
+The API is also available through `require("xcode")`. Shared debugging dispatches
+to the plugin for Xcode-specific launch and stop; generic DAP operations use the
+active adapter. Xcode-specific DAP commands remain available. MCP is used for
+workspace and project operations.
 
 
 ## Appearance
