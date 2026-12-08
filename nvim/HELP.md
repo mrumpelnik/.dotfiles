@@ -30,7 +30,11 @@ pickers may override them.
 - `<C-b>` / `<C-f>` - scroll preview up / down
 - `<A-p>` - toggle preview
 - `<A-h>` / `<A-i>` - toggle hidden / ignored files
-- `<C-q>` - send selected items, or all results if none selected, to quickfix
+- `<C-q>` - send selected items, or all results if none selected, to quickfix;
+  use `cn` / `cp` to step through matches and `co` to open the list
+- Normal `<C-w>L` / `<C-w>H` - move picker to a persistent right / left pane;
+  opening results keeps the query and list position. From Insert mode, press
+  `<Esc>` first; use `<C-w>w` to switch between the picker and code
 
 `A` means Alt/Option (terminal must send it as Alt).
 SF Symbols overrides selection keys: no Tab/Shift-Tab multi-selection or
