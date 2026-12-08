@@ -3,7 +3,9 @@
 This configuration is independent of `~/.vimrc`. It uses the same leader key
 and selected shortcuts, while keeping Neovim plugins and settings separate.
 
-The leader key is `,`.
+For daily shortcuts and workflow reminders, open [HELP.md](HELP.md) with
+`,h` or `:NvimConfigHelp`. It is the single shortcut reference; this README
+covers setup, dependencies, integration details, and troubleshooting.
 
 ## Plugins and packages
 
@@ -32,78 +34,27 @@ Neovim plugins are managed by lazy.nvim. The configured plugins are:
 - [xcode-mcp.nvim](https://github.com/mrumpelnik/xcode-mcp.nvim)
 - [zenbones.nvim](https://github.com/zenbones-theme/zenbones.nvim)
 
-## Open this help
+## Maintaining the quick reference
 
-- `,h` or `:NvimConfigHelp` — open this file in a floating help window
-- `q` or `<Esc>` — close the floating help window
+When changing mappings, commands, or interactive workflows, update `HELP.md`
+in the same change. Keep shortcut lists there rather than duplicating them
+here; retain setup and detailed troubleshooting in this README.
 
-## Personal editor shortcuts
+Run the plugin-free help-window check from the repository root:
 
-### Insert mode
+```sh
+nvim --headless -u NONE -i NONE -l tests/nvim-help.lua
+```
 
-- `jj` / `jk` — leave Insert mode
-- The mapping timeout is `100ms` in Insert mode for a fast escape
+## Editor behavior
 
-### Search and substitution
-
-- `,sa` — prepare substitute-all for the word under the cursor
-- `,sc` — prepare substitute-with-confirmation for the word under the cursor
-- `,fe` — search for an exact string
-- `,<Space>` — clear search highlighting
-
-### Clipboard
-
-- Visual `,y` — copy to the system clipboard
-- Visual `,d` — cut to the system clipboard
-- Normal `,p` / `,P` — paste after/before from the system clipboard
-- Visual `,p` / `,P` — paste after/before from the system clipboard
-- Normal `,ac` — open a Snacks input prompt for the current file and line, then
-  copy the reference and comment to the system clipboard with `<Enter>`
-- Visual `,ac` — open a Snacks input prompt for the selected file range, then copy the
-  reference and comment to the system clipboard with `<Enter>`
-- Press `<Esc>` in the comment box to cancel without changing the clipboard
-
-### Buffers and windows
-
-- `,bn` / `,bp` — next/previous buffer
-- `,be` — switch to the last edited buffer
-- `,bd` — delete the current buffer
-- `,bo` — keep only the current buffer
-- `,lb` — list buffers
-- `,sb` / `,bs` — start choosing a buffer by number
-- Arrow keys — resize the current split
-
-### Quickfix
-
-- `cn` / `cp` — next/previous quickfix item
-- `co` / `,co` — open quickfix
-- `cc` / `,cc` — close quickfix
-- Press `<Enter>` on a quickfix item to jump to its file and line
-
-### Other editor helpers
-
-- Normal/Visual `<Tab>` — jump to the matching bracket
-- `,mf` — format the current buffer with the configured Conform formatter
-- `,<Tab>` — switch between C/C++ header and implementation files
+The Insert-mode mapping timeout is `100ms` for a fast escape.
 
 Files changed externally are reloaded automatically when the buffer has no
 local edits. If the buffer also has unsaved changes, Neovim keeps the normal
 external-change warning so you can decide how to reconcile them.
 
 ## File explorer and search
-
-- `,e` — open or focus the Snacks Explorer
-- `,o` — reveal the current file in the Snacks Explorer
-- `,ff` — find files
-- `,fg` — search project text
-- `,fw` — search project text with the word under the cursor prefilled
-- `,fb` — find buffers
-- `,fr` — recent files
-- `,fh` — search help tags
-- `,fd` / `,fD` — workspace/current-buffer diagnostics
-- `,fs` / `,fS` — current-file/workspace LSP symbols
-- `,fi` — find SF Symbols with compact aligned glyphs and a wider preview,
-  with a bold heading, foreground-tinted image, availability, and rendering modes
 
 The SF Symbols picker uses [sfsymbols.nvim](https://github.com/mrumpelnik/sfsymbols.nvim),
 managed by lazy.nvim, and requires SF Symbols installed in `/Applications` on macOS. Use `:SFSymbols` or
@@ -121,33 +72,12 @@ Kitty Graphics Protocol-capable terminal are required. Symbols unavailable on
 the running macOS version show their platform availability with an unavailable
 message.
 
-Inside the Snacks Explorer, `<Enter>` opens the selected file or directory,
-`q` closes it, `P` toggles the preview, `H` toggles hidden files, and `I`
-toggles ignored files. File operations include `a` to add, `d` to move to
-Trash, `r` to rename, `c` to copy, and `m` to move. Git status and diagnostic
-indicators are enabled.
+Snacks Explorer shows Git status and diagnostic indicators.
 
 The Explorer preview supports images through the Kitty Graphics Protocol. The
 tmux configuration enables passthrough for Ghostty, and the installer provides
 ImageMagick for previews of non-PNG formats. Use `:checkhealth snacks` if an
 image does not render.
-
-Inside a Snacks picker, type to filter, `<Enter>` opens the selected item,
-`<Esc>` closes the picker, and `<C-q>` sends the results to quickfix.
-
-For Swift symbols, put the cursor on the symbol and use `gd` for its
-definition, `gr` for references, and `,rn` for a SourceKit-aware rename. Review
-the edits and use `:wa` to save all changed files.
-
-For a plain text replacement after sending search results to quickfix, use:
-
-```vim
-:cfdo %s/\<OldName\>/NewName/g | update
-```
-
-This replaces the exact word once per file represented in quickfix. Prefer
-`,rn` for Swift classes, methods, and properties because it understands symbol
-references.
 
 ## Optional web language support
 
@@ -186,8 +116,7 @@ and completion (including dependency and script fields); downloading the package
 schema requires network access. No Docker engine or package manager is installed
 by these language-server packages.
 
-See [LSP and completion shortcuts](#lsp-and-completion-shortcuts) for shared
-keybindings. Use `:checkhealth vim.lsp` to inspect server setup.
+See [HELP.md](HELP.md#code-navigation-and-diagnostics) for shared keybindings. Use `:checkhealth vim.lsp` to inspect server setup.
 
 Compose files must have the `yaml.docker-compose` filetype, detected automatically
 for standard names such as `compose.yml` and `docker-compose.yaml`. For custom
@@ -264,32 +193,8 @@ SourceKit-LSP is used for Swift language support and completion. macOS uses
 `xcrun` with the configured Xcode toolchain. On Linux, install Swift separately
 if needed; the config enables Swift LSP only when `sourcekit-lsp` is on `PATH`.
 
-Swift-specific shortcut: `,ad` opens the symbol under the cursor in Apple
-Developer Documentation.
-
-## LSP and completion shortcuts
-
-These shortcuts apply to buffers with an attached language server. Available
-features depend on the server.
-
-### Normal mode
-
-- `K` — show LSP hover information
-- `gd` — find definitions with the Snacks picker
-- `gr` — find references with the Snacks picker
-- `,d` — show diagnostics for the current line
-- `,ca` — code actions
-- `,rn` — rename symbol
-- `,fd` — show workspace diagnostics
-- `,fD` — show current-buffer diagnostics
-
-### Insert mode completion
-
-- `<C-k>` / `<C-j>` — previous/next completion item
-- `<C-Space>` — trigger completion
-- `<C-e>` — close completion
-- `<Enter>` — confirm the selected completion
-- `<Tab>` / `<S-Tab>` — next/previous completion item or snippet jump
+Available navigation and completion features depend on the attached language
+server. See [HELP.md](HELP.md#code-navigation-and-diagnostics).
 
 ## Formatting and linting
 
@@ -301,11 +206,6 @@ macOS, it also installs missing `xcode-build-server` and `swiftlint`; Apple's
 Swift formatter comes from Xcode. On Linux neither a Swift toolchain nor
 SwiftLint is installed automatically.
 
-- `,mf` — format the current buffer manually
-- `,ml` / `:ProjectLintFile` — lint the current Swift file
-- `:ProjectFormat` — format the project's discovered Swift source directories
-- `:ProjectLint` — lint the project's discovered Swift source directories
-
 The project commands use Apple's `swift format` and SwiftLint according to the
 current project's configuration files.
 
@@ -316,28 +216,8 @@ and hunk actions, CodeDiff provides side-by-side and inline reviews with
 line- and character-level highlighting, and Atlas provides the GitHub PR
 workflow.
 
-### Inline changes and hunks
-
-- `]c` / `[c` — next/previous changed hunk
-- `,hp` — preview the current hunk in a popup
-- `,hi` — preview the current hunk inline
-- `,hs` / `,hr` — stage/reset the current hunk
-- Visual `,hs` / `,hr` — stage/reset the selected hunk
-- `,hS` / `,hR` — stage/reset the whole buffer
-
-### Multi-file review and history
-
-Use `<leader>gd` to choose a diff target from a Snacks picker. It includes the
-working tree, staged changes, local and remote branches, and recent commits.
-CodeDiff uses its default keymaps. Run `g?` inside a CodeDiff view to see them.
-The main review keys are `]c` / `[c` for hunks, `]f` / `[f` for files, `t` to
-toggle side-by-side/inline layout, `gc` to toggle compact mode, and `q` to
-close. Use `:CodeDiff main...HEAD` for a PR-style local review and
-`:CodeDiff history` for commit history.
-
-Atlas uses its default keymaps. Run `g?` inside Atlas to see them. Its main PR
-keys are `gd` to open the diff, `gc` to check out the PR, `A` for PR actions,
-and `a` / `i` to add or reply to comments.
+See [HELP.md](HELP.md#git-changes-and-review) for hunk actions, diff targets,
+review navigation, and PR actions. CodeDiff and Atlas use their default keymaps.
 
 ## Unified debugging
 
@@ -369,19 +249,7 @@ and `:echo filereadable(expand('~/.local/share/vscode-js-debug/js-debug/src/dapD
 (the latter should print `1`). Use `:DapShowLog` for adapter diagnostics.
 Debugging reports unavailable tooling rather than downloading at startup.
 
-### Shared debugging shortcuts
-
-- `,db` - toggle a breakpoint
-- `,ds` / `,dd` - start: Xcode launch/attach, or select a Node.js configuration
-- `,dc` - continue the active session
-- `,dn` / `,di` / `,do` - step over / into / out
-- `,dp` - pause
-- `,dx` - stop the Xcode target, or disconnect attached Node.js without terminating it
-- `,dv` - evaluate the expression under the cursor
-- `,dV` - show scopes and variables
-- `,de` - enter an expression for the active debugger
-- `,du` - toggle the shared debugger UI
-- `,dr` - open the debugger REPL/console
+Shared controls are documented in [HELP.md](HELP.md#debugging).
 
 Generic actions follow the active session, not the focused buffer's filetype.
 Expressions in Node.js sessions are JavaScript, not LLDB commands. In the DAP UI,
@@ -547,13 +415,8 @@ reloads SourceKit-LSP clients associated with that project after a successful
 changed configuration. Missing or unchanged build-server files do not cause an
 LSP restart.
 
-Start here:
-
-1. Use `,xo` to open or select the workspace.
-2. Use `,xs` and `,xd` to select the scheme and destination.
-3. Use `,xb` or `,xr` to build or run.
-4. Use `,xq`, `,xx`, or `,xC` for diagnostics, build errors, or console output.
-5. Use `,xt`, `,xc`, or `,ds` to run tests or start the debugger.
+For daily build, test, preview, and debugger controls, see
+[HELP.md](HELP.md#xcode-builds-tests-and-previews).
 
 The dotfiles set `startup = { mode = "nearest" }`: the plugin searches from the
 current directory upward and opens the closest project or workspace
@@ -580,47 +443,9 @@ An already-loaded client can also be attached later with
 `require("xcode").set_mcp(client)`.
 
 For the complete command and API reference, see the
-[xcode-mcp.nvim README](https://github.com/mrumpelnik/xcode-mcp.nvim#readme). The local
-shortcuts below cover the normal workflow. The most useful direct commands
-are `:XcodeMCPConnect`, `:XcodeMCPDisconnect`, `:XcodeHealth`, `:XcodeStatus`,
-`:XcodeRefreshPreview`, and `:XcodeReconcileOperation`.
-
-The dotfiles also define these normal-mode shortcuts:
-
-- `,X` — open the Xcode action menu; available actions show right-aligned
-  shortcuts, with uncertain-operation recovery appearing only when needed.
-  With a workspace selected, Clean, LSP Repair, Build Settings Sync, and Build
-  Server Status are menu-only actions without dedicated shortcuts. Cleaning
-  requires confirmation; LSP Repair tries existing logs before offering a
-  clean and rebuild.
-- `,xo` — open or select a workspace
-- `,xw` — toggle the open-workspaces pane
-- `,xb` — build the project
-- `,xB` — build the project for testing
-- `,xr` — run the project
-- `,xk` — stop the project
-- `,xC` — show the Xcode console
-- `,xt` — run all tests
-- `,x.` — repeat the last test run
-- `,xc` — run the test at the cursor
-- `,xe` — toggle the test explorer
-- `,xs` — select a scheme
-- `,xd` — select a run destination
-- `,xP` — render the SwiftUI preview in the Snacks Explorer
-- `,xpl` — select a test plan
-- `,xR` — refresh the test explorer
-- `,xS` — run selected tests
-- `,xT` — toggle test status
-- `,xl` — toggle the build log
-- `,xx` — show build errors
-- `,xp` — render the SwiftUI preview in a Snacks image buffer
-- `,xpr` — refresh the last rendered SwiftUI preview
-- `,xv` — choose a SwiftUI preview color-scheme/orientation combination
-- `,xq` — refresh diagnostics for the current file
-- `,xh` — check Xcode MCP health
-- `,xi` — toggle Xcode status
-Debugging uses the same [shared shortcuts](#shared-debugging-shortcuts) as Node.js.
-For Xcode, `,ds` / `,dd` still launch and attach, and `,dx` stops the target.
+[xcode-mcp.nvim README](https://github.com/mrumpelnik/xcode-mcp.nvim#readme).
+The action menu shows shortcuts beside available actions. Cleaning requires
+confirmation; LSP Repair tries existing logs before offering a clean and rebuild.
 
 The statusline shows a small `Xcode?` indicator only when a timeout or
 disconnect leaves an operation uncertain. Open `,xi` or `:XcodeStatus` to see
@@ -658,17 +483,10 @@ support normal scrolling, searching, and copying, and `q` closes the current
 managed pane. Workspace-dependent commands auto-open the configured or
 discovered workspace when needed.
 
-`:XcodeGetTestList` opens the managed test explorer pane. Tests are grouped by
-target and source path, and each test has a checkbox and execution status. In
-the pane, press `<Space>` to select a test, `<Enter>` to expand or collapse a
-group, `<Tab>` to expand or collapse all groups, `a` or `u` to select or clear
-all tests, `t` to run the checked tests, `r` to refresh, `o` to open the current
-test's source location, `[`/`]` to jump between failures, and `q` to close the
-pane. `:XcodeRunSomeTests` runs the checked tests when the pane is open.
-
-When the explorer is closed, `:XcodeRunSomeTests` and
-`:XcodeRunSelectedTests` open it. Select tests in the explorer with `<Space>`
-and run them with `t` or `:XcodeRunSelectedTests`.
+The managed test explorer groups tests by target and source path, with
+checkboxes and execution status. `:XcodeRunSomeTests` and
+`:XcodeRunSelectedTests` run checked tests when the explorer is open, or open
+it when closed. See [HELP.md](HELP.md#xcode-builds-tests-and-previews) for pane keys.
 
 Failed tests open one quickfix entry per reported failure/assertion with the
 failure location parsed from Xcode's error message when available, so `<Enter>`

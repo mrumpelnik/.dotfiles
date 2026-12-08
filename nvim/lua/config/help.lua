@@ -1,4 +1,4 @@
-local help_path = vim.fn.stdpath("config") .. "/README.md"
+local help_path = vim.fn.stdpath("config") .. "/HELP.md"
 
 local function open_help()
   if vim.fn.filereadable(help_path) == 0 then
@@ -27,7 +27,7 @@ local function open_help()
     col = col,
     style = "minimal",
     border = "rounded",
-    title = " Personal Neovim Config ",
+    title = " Neovim Quick Reference ",
     title_pos = "center",
   })
 
