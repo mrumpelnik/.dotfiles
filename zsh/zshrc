@@ -85,6 +85,10 @@ fi
 tmux-project() {
   "$HOME/.config/tmux/tmux-project.sh" "$@"
 }
+# Optional machine-specific overrides, kept outside the dotfiles repository.
+# Keep startup silent: output or input prompts can disrupt Powerlevel10k's instant prompt.
+[[ ! -r "$HOME/.zshrc.local" ]] || source "$HOME/.zshrc.local"
+
 # >>> lig post >>>
 if command -v lig >/dev/null 2>&1 && lig_init="$(lig init zsh post)"; then
   eval "$lig_init"
