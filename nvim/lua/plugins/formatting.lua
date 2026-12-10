@@ -9,7 +9,16 @@ return {
         cpp = { "clang-format" },
         objc = { "clang-format" },
         objcpp = { "clang-format" },
-        json = { "jq" },
+        javascript = { "biome" },
+        javascriptreact = { "biome" },
+        typescript = { "biome" },
+        typescriptreact = { "biome" },
+        json = { "biome", "jq", stop_after_first = true },
+        jsonc = { "biome" },
+        css = { "biome" },
+      },
+      formatters = {
+        biome = { require_cwd = true },
       },
       format_on_save = {
         timeout_ms = 1000,

@@ -101,7 +101,8 @@ completion items or jumps through snippets.
 
 ## Formatting and linting
 
-Supported buffers format on save.
+Supported buffers format on save. Web files use Biome when a project Biome
+config and executable are available; JSON otherwise uses jq.
 
 - `,mf` - format current buffer
 - `,ml` / `:ProjectLintFile` - lint current Swift file

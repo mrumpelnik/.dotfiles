@@ -88,13 +88,14 @@ On a machine that needs web development tools, run the component installer:
 ```
 
 This works on macOS and supported Linux distributions. It installs the normal
-Neovim dependencies plus Node.js (>= 22.19 with npm) and missing web servers:
+Neovim dependencies plus Node.js (>= 22.19 with npm) and missing web tools:
 
 - TypeScript: `typescript-language-server@5.3.0` and a managed TypeScript 5.x SDK
 - ESLint and JSON: `vscode-langservers-extracted`
 - GraphQL: `graphql-language-service-cli`
 - Dockerfile: `dockerfile-language-server-nodejs`
 - Docker Compose: `@microsoft/compose-language-service`
+- Formatting: `@biomejs/biome`
 - Node.js debugging: Microsoft's standalone `vscode-js-debug` adapter (see below)
 
 New npm tools are installed under `~/.local`, without sudo or changing npm's
@@ -200,7 +201,13 @@ server. See [HELP.md](HELP.md#code-navigation-and-diagnostics).
 
 Conform formats supported buffers automatically when they are saved. It uses
 `swift format` for Swift when available, `clang-format` for C-family files,
-and `jq` for JSON. `nvim/install.sh` supplies missing tools for those general
+and `jq` for JSON outside Biome projects. The optional `--web` install adds
+Biome for JavaScript, TypeScript, JSX/TSX, JSON/JSONC, and CSS. Biome formatting
+runs only when a `biome.json` or `biome.jsonc` (including dot-prefixed variants)
+exists above the file; Conform prefers a project-local `node_modules/.bin/biome`
+over the host executable. It runs `biome format`, not lint fixes or import
+organization. Without a Biome config, existing formatting is unchanged.
+`nvim/install.sh` supplies missing tools for those general
 editor workflows, search, Git integration, clipboard, and CodeDiff. On
 macOS, it also installs missing `xcode-build-server` and `swiftlint`; Apple's
 Swift formatter comes from Xcode. On Linux neither a Swift toolchain nor

@@ -87,6 +87,7 @@ case "${0##*/}:${1:-}" in
         graphql-language-service-cli) commands=(graphql-lsp) ;;
         dockerfile-language-server-nodejs) commands=(docker-langserver) ;;
         @microsoft/compose-language-service) commands=(docker-compose-langserver) ;;
+        @biomejs/biome) commands=(biome) ;;
         *) exit 2 ;;
       esac
       for cmd in "${commands[@]}"; do ln -sf "$MOCK_BIN/mock-action" "$prefix/bin/$cmd"; done
@@ -297,8 +298,9 @@ mv "${tmp}/web-tools.fixture.sh" "${repo}/nvim/web-tools.sh"
 "${repo}/nvim/install.sh" --web > "${plan}"
 npm_install="npm install --global --prefix ${HOME}/.local --ignore-scripts"
 managed_pair='typescript@^5 typescript-language-server@5.3.0'
-assert_has "${MOCK_LOG}" "${npm_install} vscode-langservers-extracted graphql-language-service-cli dockerfile-language-server-nodejs @microsoft/compose-language-service ${managed_pair}"
+assert_has "${MOCK_LOG}" "${npm_install} vscode-langservers-extracted graphql-language-service-cli dockerfile-language-server-nodejs @microsoft/compose-language-service @biomejs/biome ${managed_pair}"
 assert_has "${plan}" 'Web language servers are ready.'
+[[ -x "${HOME}/.local/bin/biome" ]] || fail 'Biome was not installed'
 typescript_dir="${HOME}/.local/lib/node_modules/typescript"
 tsls_dir="${HOME}/.local/lib/node_modules/typescript-language-server"
 [[ -f "${typescript_dir}/lib/tsserver.js" && -x "${HOME}/.local/bin/typescript-language-server" ]]
