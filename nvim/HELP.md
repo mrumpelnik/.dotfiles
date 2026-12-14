@@ -90,6 +90,7 @@ Requires an attached language server.
 - `K` - hover information
 - `,rn` - rename symbol; review changes, then `:wa` to save all
 - `,ca` - code actions
+- `,ci` - sort imports and remove unused imports (JS/TS buffers with ts_ls); manual, does not save
 - `,d` - current-line diagnostics
 - `,fd` / `,fD` - workspace / current-buffer diagnostics
 - `,ad` - Apple Developer Documentation for Swift symbol under cursor

@@ -26,6 +26,22 @@ function M.config()
   local prefix = vim.fs.joinpath(vim.env.HOME, ".local")
   local server = vim.fs.joinpath(prefix, "bin", "typescript-language-server")
   local config = {
+    on_attach = function(_, bufnr)
+      vim.keymap.set("n", "<leader>ci", function()
+        vim.lsp.buf.code_action({
+          context = {
+            only = { "source.organizeImports.ts" },
+            diagnostics = {},
+          },
+          apply = true,
+        })
+      end, {
+        buffer = bufnr,
+        silent = true,
+        noremap = true,
+        desc = "Organize TypeScript imports",
+      })
+    end,
     handlers = {
       -- The version notification omits the SDK path. Capture it opportunistically
       -- from the server's standard startup log without inferring workspace paths.

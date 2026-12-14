@@ -10,6 +10,8 @@ local original_executable = vim.fn.executable
 local original_get_clients, original_get_client = vim.lsp.get_clients, vim.lsp.get_client_by_id
 local original_notify = vim.notify
 local original_log_handler = vim.lsp.handlers["window/logMessage"]
+local original_code_action = vim.lsp.buf.code_action
+local buffer = vim.api.nvim_create_buf(false, true)
 vim.env.HOME = home
 vim.fn.executable = function(path) return path == server and 1 or 0 end
 
@@ -17,6 +19,23 @@ local ok, failure = pcall(function()
   local config = ts.config()
   assert(config.init_options == nil, "No fallback without installed web tooling")
   assert(vim.deep_equal(config.cmd, { server, "--stdio" }))
+
+  local action_options
+  vim.lsp.buf.code_action = function(options) action_options = options end
+  config.on_attach({}, buffer)
+  assert(action_options == nil, "Attaching must not organize imports automatically")
+  local mapping
+  local leader = vim.g.mapleader or "\\"
+  for _, candidate in ipairs(vim.api.nvim_buf_get_keymap(buffer, "n")) do
+    if candidate.lhs == leader .. "ci" then mapping = candidate end
+  end
+  assert(mapping, "TypeScript import organization mapping must be buffer-local")
+  assert(mapping.silent == 1 and mapping.noremap == 1)
+  mapping.callback()
+  assert(vim.deep_equal(action_options, {
+    context = { only = { "source.organizeImports.ts" }, diagnostics = {} },
+    apply = true,
+  }), "Shortcut must apply the TypeScript organize-imports action")
   vim.fn.mkdir(sdk .. "/lib", "p")
   vim.fn.writefile({}, sdk .. "/lib/tsserver.js")
   for _, version in ipairs({ "5.9.3", "6.0.3" }) do
@@ -80,6 +99,8 @@ vim.fn.executable = original_executable
 vim.lsp.get_clients, vim.lsp.get_client_by_id = original_get_clients, original_get_client
 vim.notify = original_notify
 vim.lsp.handlers["window/logMessage"] = original_log_handler
+vim.lsp.buf.code_action = original_code_action
+vim.api.nvim_buf_delete(buffer, { force = true })
 vim.fn.delete(home, "rf")
 assert(ok, failure)
 print("Neovim TypeScript tests passed.")
