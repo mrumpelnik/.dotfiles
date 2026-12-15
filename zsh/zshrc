@@ -43,6 +43,15 @@ zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls -1 --color=always $realpath'
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
+autoload -Uz add-zsh-hook
+
+_report_terminal_state() {
+    printf '\e]7;file://%s%s\a' "$HOST" "$PWD"
+    printf '\e]2;%s\a' "${(%):-%~}"
+}
+
+add-zsh-hook precmd _report_terminal_state
+
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 
 ##### BINDINGS
