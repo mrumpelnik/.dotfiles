@@ -1,0 +1,36 @@
+# Zenwritten palette from ../themes/theme.conf.
+# Requires Lazygit 0.69+ for automatic light/dark theme selection.
+gui:
+  colorScheme: auto
+  theme:
+    selectedLineFgColor: [bold]
+  lightTheme:
+    activeBorderColor: ['#a8334c', bold]
+    inactiveBorderColor: ['#686868']
+    searchingActiveBorderColor: ['#3b8992', bold]
+    optionsTextColor: ['#286486']
+    selectedLineBgColor: ['#d7d7d7']
+    inactiveViewSelectedLineBgColor: ['#d7d7d7']
+    cherryPickedCommitFgColor: ['#286486']
+    cherryPickedCommitBgColor: ['#d7d7d7']
+    markedBaseCommitFgColor: ['#944927']
+    markedBaseCommitBgColor: ['#d7d7d7']
+    unstagedChangesColor: ['#a8334c']
+    defaultFgColor: ['#353535']
+  darkTheme:
+    activeBorderColor: ['#de6e7c', bold]
+    inactiveBorderColor: ['#686868']
+    searchingActiveBorderColor: ['#66a5ad', bold]
+    optionsTextColor: ['#6099c0']
+    selectedLineBgColor: ['#404040']
+    inactiveViewSelectedLineBgColor: ['#404040']
+    cherryPickedCommitFgColor: ['#6099c0']
+    cherryPickedCommitBgColor: ['#404040']
+    markedBaseCommitFgColor: ['#b77e64']
+    markedBaseCommitBgColor: ['#404040']
+    unstagedChangesColor: ['#de6e7c']
+    defaultFgColor: ['#bbbbbb']
+git:
+  diffRenderers:
+    - type: builtin
+      lineNumbers: true

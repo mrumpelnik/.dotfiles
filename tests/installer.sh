@@ -438,6 +438,15 @@ mkdir -p "${tmp}/explicit-home"
 HOME="${tmp}/explicit-home" DOTFILES_GIT_NAME='Explicit Name' DOTFILES_GIT_EMAIL='explicit@example.invalid' \
   "${repo}/home/install.sh" > "${plan}"
 [[ "$(git config --file "${tmp}/explicit-home/.gitconfig.local" user.name)" == 'Explicit Name' ]]
+[[ "$(readlink "${XDG_CONFIG_HOME}/lazygit/config.yml")" == "${repo}/home/lazygit.yml" ]]
+
+# Lazygit uses native config paths when XDG_CONFIG_HOME is unset.
+HOME="${tmp}/explicit-home" XDG_CONFIG_HOME= MOCK_OS=Darwin \
+  "${repo}/home/install.sh" > "${plan}"
+[[ "$(readlink "${tmp}/explicit-home/Library/Application Support/lazygit/config.yml")" == "${repo}/home/lazygit.yml" ]]
+HOME="${tmp}/explicit-home" XDG_CONFIG_HOME= MOCK_OS=Linux \
+  "${repo}/home/install.sh" > "${plan}"
+[[ "$(readlink "${tmp}/explicit-home/.config/lazygit/config.yml")" == "${repo}/home/lazygit.yml" ]]
 
 printf 'pi\n' > "${config}"
 MOCK_OS=Linux "${repo}/install.sh" --config "${config}" --yes > "${plan}"
