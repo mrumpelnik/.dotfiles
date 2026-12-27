@@ -45,12 +45,31 @@ zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls -1 --color=always $realpath'
 
 autoload -Uz add-zsh-hook
 
-_report_terminal_state() {
-    printf '\e]7;file://%s%s\a' "$HOST" "$PWD"
-    printf '\e]2;%s\a' "${(%):-%~}"
-}
+## Lig's nested PTY prevents Rex from detecting foreground processes.
+# Report cwd and idle titles via OSC 7/2, and application identity
+# via Rex's OSC 7501 protocol.
+if [[ "$TERM_PROGRAM" == "rex" ]]; then
+    autoload -Uz add-zsh-hook
 
-add-zsh-hook precmd _report_terminal_state
+    _rex_report_prompt() {
+        printf '\e]7501;state=clear\e\\'
+        printf '\e]7;file://%s%s\a' "$HOST" "$PWD"
+        printf '\e]2;%s\a' "${(%):-%~}"
+    }
+
+    _rex_report_command() {
+        local -a args
+        args=(${(z)1})
+
+        local cmd="${args[1]:t}"
+        [[ -n "$cmd" ]] || return 0
+
+        printf '\e]7501;state=idle:app=%s\e\\' "$cmd"
+    }
+
+    add-zsh-hook precmd _rex_report_prompt
+    add-zsh-hook preexec _rex_report_command
+fi
 
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 
